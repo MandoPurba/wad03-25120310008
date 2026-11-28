@@ -3,21 +3,21 @@ import { useEffect, useState } from 'react';
 // Seperti useState, tetapi nilai awalnya dibaca dari localStorage dan setiap
 // perubahan ditulis kembali ke sana.
 //
-// isValid dipakai untuk menolak data tersimpan yang bentuknya tidak sesuai
-// (misalnya diubah manual lewat DevTools), supaya aplikasi tidak crash dan
-// kembali ke initialValue. Hasil JSON.parse bertipe unknown, jadi hanya
-// isValid (sebuah type guard) yang boleh menyatakan bahwa isinya bertipe T.
+// parse menerima hasil JSON.parse (bertipe unknown) dan mengembalikan nilai
+// bertipe T, atau null jika datanya tidak bisa dipakai (misalnya diubah
+// manual lewat DevTools). Dengan begitu aplikasi tidak crash dan kembali ke
+// initialValue. parse juga boleh melengkapi data lama, misalnya kegiatan
+// dari Tugas 3 yang belum punya kolom tenggat dan prioritas.
 export function useLocalStorage<T>(
   key: string,
   initialValue: T,
-  isValid: (value: unknown) => value is T,
+  parse: (value: unknown) => T | null,
 ) {
   const [value, setValue] = useState<T>(() => {
     try {
       const saved = localStorage.getItem(key);
       if (saved === null) return initialValue;
-      const parsed: unknown = JSON.parse(saved);
-      return isValid(parsed) ? parsed : initialValue;
+      return parse(JSON.parse(saved)) ?? initialValue;
     } catch {
       // JSON rusak, atau localStorage diblokir browser.
       return initialValue;

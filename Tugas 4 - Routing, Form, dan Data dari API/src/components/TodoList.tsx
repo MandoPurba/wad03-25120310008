@@ -5,7 +5,6 @@ type TodoListProps = {
   todos: Todo[];
   emptyMessage: string;
   onToggle: (id: string) => void;
-  onUpdate: (id: string, text: string) => void;
   onDelete: (id: string) => void;
 };
 
@@ -15,7 +14,6 @@ export default function TodoList({
   todos,
   emptyMessage,
   onToggle,
-  onUpdate,
   onDelete,
 }: TodoListProps) {
   if (todos.length === 0) {
@@ -29,7 +27,6 @@ export default function TodoList({
           key={todo.id}
           todo={todo}
           onToggle={onToggle}
-          onUpdate={onUpdate}
           onDelete={onDelete}
         />
       ))}

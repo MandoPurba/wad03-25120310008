@@ -8,6 +8,7 @@
   --accent-text: #ffffff;
   --accent-soft: #e6ecfb;
   --danger: #b3261e;
+  --danger-soft: #fbeceb;
   --done: #6b7280;
   --focus: #2554c7;
   --radius: 10px;
@@ -26,6 +27,7 @@
     --accent-text: #0f1524;
     --accent-soft: #263150;
     --danger: #ff9a92;
+    --danger-soft: #3a2224;
     --done: #8c93a0;
     --focus: #8aa8ff;
   }
@@ -47,7 +49,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -296,9 +299,12 @@ input {
   cursor: pointer;
 }
 
-.todo-text {
+.todo-body {
   flex: 1;
   min-width: 0;
+}
+
+.todo-text {
   color: inherit;
   overflow-wrap: anywhere;
   text-decoration-color: var(--border);
@@ -307,6 +313,41 @@ input {
 
 .todo-text:hover {
   text-decoration-color: currentColor;
+}
+
+.todo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.is-overdue {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.priority {
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.priority-rendah {
+  color: var(--text-muted);
+}
+
+.priority-sedang {
+  color: var(--accent);
+}
+
+.priority-tinggi {
+  color: var(--danger);
 }
 
 .todo-item.is-done .todo-text {
@@ -332,6 +373,138 @@ input {
   border-top: 1px solid var(--border);
   color: var(--text-muted);
   text-align: center;
+}
+
+/* Formulir */
+
+.todo-form-more {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.todo-form-more a,
+.error-summary a {
+  color: var(--accent);
+}
+
+.editor {
+  display: grid;
+  gap: 20px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.field.has-error {
+  padding-left: 12px;
+  border-left: 4px solid var(--danger);
+}
+
+.field-label {
+  padding: 0;
+  font-weight: 600;
+}
+
+.field-optional,
+.field-hint {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.field-error {
+  margin: 4px 0 0;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.field .field-error {
+  margin: 0;
+}
+
+.text-input[aria-invalid='true'] {
+  border: 2px solid var(--danger);
+}
+
+textarea.text-input {
+  resize: vertical;
+}
+
+.date-input {
+  justify-self: start;
+}
+
+.field-counter {
+  margin: 0;
+  justify-self: end;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.field-counter.is-over {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.radio-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.radio-option input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.radio-option:has(input:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.error-summary {
+  padding: 16px;
+  background: var(--danger-soft);
+  border: 2px solid var(--danger);
+  border-radius: var(--radius);
+}
+
+.error-summary-title {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.error-summary ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* Halaman detail dan 404 */
@@ -363,6 +536,29 @@ input {
 .detail-facts dd {
   margin: 0;
   font-weight: 600;
+}
+
+.detail-sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.detail-heading {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.detail-description {
+  margin: 0 0 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.detail-empty {
+  margin: 0 0 20px;
+  color: var(--text-muted);
 }
 
 .detail-actions {

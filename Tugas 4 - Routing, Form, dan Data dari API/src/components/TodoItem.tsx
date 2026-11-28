@@ -1,86 +1,20 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
+import { describeDueDate, formatDate, PRIORITIES } from '../todo.ts';
 import type { Todo } from '../types.ts';
 
 type TodoItemProps = {
   todo: Todo;
   onToggle: (id: string) => void;
-  onUpdate: (id: string, text: string) => void;
   onDelete: (id: string) => void;
 };
 
-// State lokal:
-// - isEditing: apakah item sedang dalam mode ubah
-// - draft: teks sementara selama diubah; baru dikirim ke App saat disimpan,
-//   jadi menekan Batal tidak mengubah data apa pun
-export default function TodoItem({ todo, onToggle, onUpdate, onDelete }: TodoItemProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [draft, setDraft] = useState(todo.text);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const editButtonRef = useRef<HTMLButtonElement>(null);
-  const wasEditing = useRef(false);
-
-  // Fokus pindah ke kolom ubah saat mode ubah dibuka, dan kembali ke tombol
-  // Ubah saat ditutup, supaya pengguna keyboard tidak kehilangan posisi.
-  useEffect(() => {
-    if (isEditing) {
-      inputRef.current?.focus();
-    } else if (wasEditing.current) {
-      editButtonRef.current?.focus();
-    }
-    wasEditing.current = isEditing;
-  }, [isEditing]);
-
-  function startEditing() {
-    setDraft(todo.text);
-    setIsEditing(true);
-  }
-
-  function handleEditSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmed = draft.trim();
-    if (!trimmed) return;
-    onUpdate(todo.id, trimmed);
-    setIsEditing(false);
-  }
-
-  function handleEditKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Escape') setIsEditing(false);
-  }
-
+// Di Tugas 3, TodoItem punya state isEditing dan draft untuk mengubah teks
+// langsung di daftar. Sekarang mengubah kegiatan punya halaman sendiri
+// (/kegiatan/:id/ubah) dengan formulir lengkap, jadi TodoItem tidak lagi
+// butuh state: semua yang ditampilkan berasal dari props todo.
+export default function TodoItem({ todo, onToggle, onDelete }: TodoItemProps) {
   const checkboxId = `todo-${todo.id}`;
-  const editInputId = `edit-${todo.id}`;
-
-  if (isEditing) {
-    return (
-      <li className="todo-item is-editing">
-        <form className="todo-edit" onSubmit={handleEditSubmit}>
-          <label className="sr-only" htmlFor={editInputId}>
-            Ubah kegiatan "{todo.text}"
-          </label>
-          <input
-            id={editInputId}
-            ref={inputRef}
-            className="text-input"
-            type="text"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={handleEditKeyDown}
-            maxLength={120}
-            autoComplete="off"
-          />
-          <div className="todo-actions">
-            <button type="submit" className="button button-primary" disabled={!draft.trim()}>
-              Simpan
-            </button>
-            <button type="button" className="button" onClick={() => setIsEditing(false)}>
-              Batal
-            </button>
-          </div>
-        </form>
-      </li>
-    );
-  }
+  const isOverdue = !todo.done && todo.dueDate !== '' && describeDueDate(todo.dueDate).startsWith('terlambat');
 
   return (
     <li className={`todo-item${todo.done ? ' is-done' : ''}`}>
@@ -94,19 +28,24 @@ export default function TodoItem({ todo, onToggle, onUpdate, onDelete }: TodoIte
       <label className="sr-only" htmlFor={checkboxId}>
         Tandai selesai: {todo.text}
       </label>
-      <Link to={`/kegiatan/${todo.id}`} className="todo-text">
-        {todo.text}
-      </Link>
+      <div className="todo-body">
+        <Link to={`/kegiatan/${todo.id}`} className="todo-text">
+          {todo.text}
+        </Link>
+        <p className="todo-meta">
+          <span className={`priority priority-${todo.priority}`}>{PRIORITIES[todo.priority]}</span>
+          {todo.dueDate && (
+            <span className={isOverdue ? 'is-overdue' : undefined}>
+              Tenggat {formatDate(todo.dueDate, { withWeekday: false })}
+              {!todo.done && ` · ${describeDueDate(todo.dueDate)}`}
+            </span>
+          )}
+        </p>
+      </div>
       <div className="todo-actions">
-        <button
-          ref={editButtonRef}
-          type="button"
-          className="button"
-          onClick={startEditing}
-          aria-label={`Ubah "${todo.text}"`}
-        >
+        <Link to={`/kegiatan/${todo.id}/ubah`} className="button" aria-label={`Ubah "${todo.text}"`}>
           Ubah
-        </button>
+        </Link>
         <button
           type="button"
           className="button button-danger"

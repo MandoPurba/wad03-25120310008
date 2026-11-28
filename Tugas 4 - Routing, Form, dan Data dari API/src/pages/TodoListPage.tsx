@@ -4,13 +4,12 @@ import TodoForm from '../components/TodoForm.tsx';
 import TodoList from '../components/TodoList.tsx';
 import { FILTERS, isFilterKey } from '../filters.ts';
 import { usePageTitle } from '../hooks/usePageTitle.ts';
-import type { FilterKey, Todo } from '../types.ts';
+import type { FilterKey, Todo, TodoFields } from '../types.ts';
 
 type TodoListPageProps = {
   todos: Todo[];
-  onAdd: (text: string) => void;
+  onAdd: (fields: Pick<TodoFields, 'text'>) => void;
   onToggle: (id: string) => void;
-  onUpdate: (id: string, text: string) => void;
   onDelete: (id: string) => void;
   onClearCompleted: () => void;
 };
@@ -19,7 +18,6 @@ export default function TodoListPage({
   todos,
   onAdd,
   onToggle,
-  onUpdate,
   onDelete,
   onClearCompleted,
 }: TodoListPageProps) {
@@ -65,7 +63,6 @@ export default function TodoListPage({
         todos={visibleTodos}
         emptyMessage={FILTERS[filter].emptyMessage}
         onToggle={onToggle}
-        onUpdate={onUpdate}
         onDelete={onDelete}
       />
     </>

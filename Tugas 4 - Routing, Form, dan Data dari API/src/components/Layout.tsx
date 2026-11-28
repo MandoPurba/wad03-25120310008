@@ -36,6 +36,11 @@ export default function Layout() {
                   Kegiatan
                 </NavLink>
               </li>
+              <li>
+                <NavLink to="/kegiatan/baru" className="nav-link">
+                  Tambah kegiatan
+                </NavLink>
+              </li>
             </ul>
           </nav>
         </div>

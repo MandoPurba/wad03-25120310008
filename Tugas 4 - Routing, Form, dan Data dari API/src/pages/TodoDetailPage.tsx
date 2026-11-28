@@ -1,5 +1,6 @@
 import { Link, useNavigate, useParams } from 'react-router';
 import { usePageTitle } from '../hooks/usePageTitle.ts';
+import { describeDueDate, formatDate, PRIORITIES } from '../todo.ts';
 import type { Todo } from '../types.ts';
 import NotFoundPage from './NotFoundPage.tsx';
 
@@ -47,11 +48,44 @@ export default function TodoDetailPage({ todos, onToggle, onDelete }: TodoDetail
           <dt>Status</dt>
           <dd>{todo.done ? 'Selesai' : 'Belum selesai'}</dd>
         </div>
+        <div>
+          <dt>Prioritas</dt>
+          <dd>{PRIORITIES[todo.priority]}</dd>
+        </div>
+        <div>
+          <dt>Tenggat</dt>
+          <dd>
+            {todo.dueDate ? formatDate(todo.dueDate) : 'Tidak ada'}
+            {todo.dueDate && !todo.done && (
+              <span className="detail-sub">{describeDueDate(todo.dueDate)}</span>
+            )}
+          </dd>
+        </div>
+        {todo.createdAt && (
+          <div>
+            <dt>Dibuat</dt>
+            <dd>
+              {new Date(todo.createdAt).toLocaleString('id-ID', {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              })}
+            </dd>
+          </div>
+        )}
       </dl>
+      <h2 className="detail-heading">Deskripsi</h2>
+      {todo.description ? (
+        <p className="detail-description">{todo.description}</p>
+      ) : (
+        <p className="detail-empty">Tidak ada deskripsi.</p>
+      )}
       <div className="detail-actions">
         <button type="button" className="button button-primary" onClick={() => onToggle(todo.id)}>
           {todo.done ? 'Tandai belum selesai' : 'Tandai selesai'}
         </button>
+        <Link to={`/kegiatan/${todo.id}/ubah`} className="button">
+          Ubah
+        </Link>
         <button type="button" className="button button-danger" onClick={handleDelete}>
           Hapus
         </button>

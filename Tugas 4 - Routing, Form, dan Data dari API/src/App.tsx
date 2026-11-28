@@ -3,32 +3,26 @@ import Layout from './components/Layout.tsx';
 import { useLocalStorage } from './hooks/useLocalStorage.ts';
 import NotFoundPage from './pages/NotFoundPage.tsx';
 import TodoDetailPage from './pages/TodoDetailPage.tsx';
+import TodoFormPage from './pages/TodoFormPage.tsx';
 import TodoListPage from './pages/TodoListPage.tsx';
-import type { Todo } from './types.ts';
+import { createTodo, normalizeTodos } from './todo.ts';
+import type { Todo, TodoFields } from './types.ts';
 
-const STORAGE_KEY = 'tugas3.todos';
-
-function isTodoList(value: unknown): value is Todo[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (todo: Partial<Todo> | null) =>
-        typeof todo?.id === 'string' &&
-        typeof todo.text === 'string' &&
-        typeof todo.done === 'boolean',
-    )
-  );
-}
+const STORAGE_KEY = 'tugas4.todos';
 
 export default function App() {
   // Satu-satunya sumber data kegiatan. Setiap halaman hanya menerima salinan
   // lewat props dan meminta perubahan lewat fungsi callback, sama seperti
   // komponen di Tugas 3. Karena App tidak pernah di-unmount saat pindah rute,
   // data tetap sama di semua halaman.
-  const [todos, setTodos] = useLocalStorage<Todo[]>(STORAGE_KEY, [], isTodoList);
+  const [todos, setTodos] = useLocalStorage<Todo[]>(STORAGE_KEY, [], normalizeTodos);
 
-  function addTodo(text: string) {
-    setTodos((prev) => [...prev, { id: crypto.randomUUID(), text, done: false }]);
+  // Mengembalikan id kegiatan baru, supaya halaman formulir bisa langsung
+  // pindah ke halaman detailnya.
+  function addTodo(fields: Pick<TodoFields, 'text'> & Partial<TodoFields>): string {
+    const todo = createTodo(fields);
+    setTodos((prev) => [...prev, todo]);
+    return todo.id;
   }
 
   function toggleTodo(id: string) {
@@ -37,8 +31,8 @@ export default function App() {
     );
   }
 
-  function updateTodo(id: string, text: string) {
-    setTodos((prev) => prev.map((todo) => (todo.id === id ? { ...todo, text } : todo)));
+  function updateTodo(id: string, fields: TodoFields) {
+    setTodos((prev) => prev.map((todo) => (todo.id === id ? { ...todo, ...fields } : todo)));
   }
 
   function deleteTodo(id: string) {
@@ -59,15 +53,22 @@ export default function App() {
               todos={todos}
               onAdd={addTodo}
               onToggle={toggleTodo}
-              onUpdate={updateTodo}
               onDelete={deleteTodo}
               onClearCompleted={clearCompleted}
             />
           }
         />
         <Route
+          path="kegiatan/baru"
+          element={<TodoFormPage todos={todos} onCreate={addTodo} onUpdate={updateTodo} />}
+        />
+        <Route
           path="kegiatan/:id"
           element={<TodoDetailPage todos={todos} onToggle={toggleTodo} onDelete={deleteTodo} />}
+        />
+        <Route
+          path="kegiatan/:id/ubah"
+          element={<TodoFormPage todos={todos} onCreate={addTodo} onUpdate={updateTodo} />}
         />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

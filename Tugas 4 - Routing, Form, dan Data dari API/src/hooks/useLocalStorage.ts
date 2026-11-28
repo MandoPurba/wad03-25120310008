@@ -5,13 +5,18 @@ import { useEffect, useState } from 'react';
 //
 // isValid dipakai untuk menolak data tersimpan yang bentuknya tidak sesuai
 // (misalnya diubah manual lewat DevTools), supaya aplikasi tidak crash dan
-// kembali ke initialValue.
-export function useLocalStorage(key, initialValue, isValid = () => true) {
-  const [value, setValue] = useState(() => {
+// kembali ke initialValue. Hasil JSON.parse bertipe unknown, jadi hanya
+// isValid (sebuah type guard) yang boleh menyatakan bahwa isinya bertipe T.
+export function useLocalStorage<T>(
+  key: string,
+  initialValue: T,
+  isValid: (value: unknown) => value is T,
+) {
+  const [value, setValue] = useState<T>(() => {
     try {
       const saved = localStorage.getItem(key);
       if (saved === null) return initialValue;
-      const parsed = JSON.parse(saved);
+      const parsed: unknown = JSON.parse(saved);
       return isValid(parsed) ? parsed : initialValue;
     } catch {
       // JSON rusak, atau localStorage diblokir browser.
@@ -28,5 +33,5 @@ export function useLocalStorage(key, initialValue, isValid = () => true) {
     }
   }, [key, value]);
 
-  return [value, setValue];
+  return [value, setValue] as const;
 }

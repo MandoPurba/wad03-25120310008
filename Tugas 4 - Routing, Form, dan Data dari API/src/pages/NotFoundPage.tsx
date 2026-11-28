@@ -1,10 +1,15 @@
 import { Link } from 'react-router';
-import { usePageTitle } from '../hooks/usePageTitle.js';
+import { usePageTitle } from '../hooks/usePageTitle.ts';
+
+type NotFoundPageProps = {
+  title?: string;
+  message?: string;
+};
 
 export default function NotFoundPage({
   title = 'Halaman tidak ditemukan',
   message = 'Alamat yang Anda buka tidak ada di aplikasi ini.',
-}) {
+}: NotFoundPageProps) {
   usePageTitle(title);
 
   return (

@@ -1,12 +1,25 @@
-import { FILTERS } from '../filters.js';
+import { FILTERS } from '../filters.ts';
+import type { FilterKey } from '../types.ts';
+
+type FilterBarProps = {
+  filter: FilterKey;
+  counts: Record<FilterKey, number>;
+  onFilterChange: (filter: FilterKey) => void;
+  onClearCompleted: () => void;
+};
 
 // Tanpa state: filter yang aktif dan jumlah tiap kategori datang dari App,
 // dan setiap klik hanya diteruskan ke App lewat onFilterChange.
-export default function FilterBar({ filter, counts, onFilterChange, onClearCompleted }) {
+export default function FilterBar({
+  filter,
+  counts,
+  onFilterChange,
+  onClearCompleted,
+}: FilterBarProps) {
   return (
     <div className="filter-bar">
       <div className="filter-group" role="group" aria-label="Tampilkan kegiatan">
-        {Object.entries(FILTERS).map(([value, { label }]) => (
+        {(Object.keys(FILTERS) as FilterKey[]).map((value) => (
           <button
             key={value}
             type="button"
@@ -14,7 +27,7 @@ export default function FilterBar({ filter, counts, onFilterChange, onClearCompl
             aria-pressed={filter === value}
             onClick={() => onFilterChange(value)}
           >
-            {label} <span className="filter-count">{counts[value]}</span>
+            {FILTERS[value].label} <span className="filter-count">{counts[value]}</span>
           </button>
         ))}
       </div>

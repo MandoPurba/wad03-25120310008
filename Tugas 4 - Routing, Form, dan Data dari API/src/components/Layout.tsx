@@ -5,7 +5,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 // aktif di <Outlet />.
 export default function Layout() {
   const { pathname } = useLocation();
-  const mainRef = useRef(null);
+  const mainRef = useRef<HTMLElement>(null);
   const isFirstRender = useRef(true);
 
   // Pindah rute tidak memuat ulang halaman, jadi fokus keyboard akan tetap
@@ -16,7 +16,7 @@ export default function Layout() {
       isFirstRender.current = false;
       return;
     }
-    mainRef.current.focus();
+    mainRef.current?.focus();
   }, [pathname]);
 
   return (

@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+
+type TodoFormProps = {
+  onAdd: (text: string) => void;
+};
 
 // State lokal: teks yang sedang diketik. Baru dikirim ke App lewat onAdd
 // saat formulir disubmit, lalu dikosongkan lagi.
-export default function TodoForm({ onAdd }) {
+export default function TodoForm({ onAdd }: TodoFormProps) {
   const [text, setText] = useState('');
 
-  function handleSubmit(event) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = text.trim();
     if (!trimmed) return;

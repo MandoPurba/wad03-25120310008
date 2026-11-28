@@ -1,6 +1,16 @@
 // Satu sumber untuk ketiga filter: label tombol, aturan penyaringan, dan
 // pesan saat hasilnya kosong. App dan FilterBar sama-sama membaca dari sini.
-export const FILTERS = {
+import type { FilterKey, Todo } from './types.ts';
+
+type FilterDefinition = {
+  label: string;
+  test: (todo: Todo) => boolean;
+  emptyMessage: string;
+};
+
+// Record<FilterKey, ...> membuat TypeScript menolak jika salah satu dari
+// ketiga filter lupa didefinisikan, atau ada kunci yang salah ketik.
+export const FILTERS: Record<FilterKey, FilterDefinition> = {
   semua: {
     label: 'Semua',
     test: () => true,
@@ -17,3 +27,7 @@ export const FILTERS = {
     emptyMessage: 'Belum ada kegiatan yang selesai.',
   },
 };
+
+export function isFilterKey(value: string | null): value is FilterKey {
+  return value !== null && Object.hasOwn(FILTERS, value);
+}

@@ -1,9 +1,19 @@
 import { useSearchParams } from 'react-router';
-import FilterBar from '../components/FilterBar.jsx';
-import TodoForm from '../components/TodoForm.jsx';
-import TodoList from '../components/TodoList.jsx';
-import { FILTERS } from '../filters.js';
-import { usePageTitle } from '../hooks/usePageTitle.js';
+import FilterBar from '../components/FilterBar.tsx';
+import TodoForm from '../components/TodoForm.tsx';
+import TodoList from '../components/TodoList.tsx';
+import { FILTERS, isFilterKey } from '../filters.ts';
+import { usePageTitle } from '../hooks/usePageTitle.ts';
+import type { FilterKey, Todo } from '../types.ts';
+
+type TodoListPageProps = {
+  todos: Todo[];
+  onAdd: (text: string) => void;
+  onToggle: (id: string) => void;
+  onUpdate: (id: string, text: string) => void;
+  onDelete: (id: string) => void;
+  onClearCompleted: () => void;
+};
 
 export default function TodoListPage({
   todos,
@@ -12,7 +22,7 @@ export default function TodoListPage({
   onUpdate,
   onDelete,
   onClearCompleted,
-}) {
+}: TodoListPageProps) {
   usePageTitle('Daftar Kegiatan');
 
   // Filter kini disimpan di URL (?filter=aktif), bukan di useState, jadi
@@ -20,9 +30,9 @@ export default function TodoListPage({
   // kembali dari halaman detail. Nilai yang tidak dikenal dianggap "semua".
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get('filter');
-  const filter = Object.hasOwn(FILTERS, requested) ? requested : 'semua';
+  const filter: FilterKey = isFilterKey(requested) ? requested : 'semua';
 
-  function changeFilter(value) {
+  function changeFilter(value: FilterKey) {
     setSearchParams(value === 'semua' ? {} : { filter: value }, { replace: true });
   }
 

@@ -1,24 +1,32 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
+import type { Todo } from '../types.ts';
+
+type TodoItemProps = {
+  todo: Todo;
+  onToggle: (id: string) => void;
+  onUpdate: (id: string, text: string) => void;
+  onDelete: (id: string) => void;
+};
 
 // State lokal:
 // - isEditing: apakah item sedang dalam mode ubah
 // - draft: teks sementara selama diubah; baru dikirim ke App saat disimpan,
 //   jadi menekan Batal tidak mengubah data apa pun
-export default function TodoItem({ todo, onToggle, onUpdate, onDelete }) {
+export default function TodoItem({ todo, onToggle, onUpdate, onDelete }: TodoItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(todo.text);
-  const inputRef = useRef(null);
-  const editButtonRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
   const wasEditing = useRef(false);
 
   // Fokus pindah ke kolom ubah saat mode ubah dibuka, dan kembali ke tombol
   // Ubah saat ditutup, supaya pengguna keyboard tidak kehilangan posisi.
   useEffect(() => {
     if (isEditing) {
-      inputRef.current.focus();
+      inputRef.current?.focus();
     } else if (wasEditing.current) {
-      editButtonRef.current.focus();
+      editButtonRef.current?.focus();
     }
     wasEditing.current = isEditing;
   }, [isEditing]);
@@ -28,7 +36,7 @@ export default function TodoItem({ todo, onToggle, onUpdate, onDelete }) {
     setIsEditing(true);
   }
 
-  function handleEditSubmit(event) {
+  function handleEditSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = draft.trim();
     if (!trimmed) return;
@@ -36,7 +44,7 @@ export default function TodoItem({ todo, onToggle, onUpdate, onDelete }) {
     setIsEditing(false);
   }
 
-  function handleEditKeyDown(event) {
+  function handleEditKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Escape') setIsEditing(false);
   }
 

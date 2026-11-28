@@ -1,8 +1,15 @@
 import { Link, useNavigate, useParams } from 'react-router';
-import { usePageTitle } from '../hooks/usePageTitle.js';
-import NotFoundPage from './NotFoundPage.jsx';
+import { usePageTitle } from '../hooks/usePageTitle.ts';
+import type { Todo } from '../types.ts';
+import NotFoundPage from './NotFoundPage.tsx';
 
-export default function TodoDetailPage({ todos, onToggle, onDelete }) {
+type TodoDetailPageProps = {
+  todos: Todo[];
+  onToggle: (id: string) => void;
+  onDelete: (id: string) => void;
+};
+
+export default function TodoDetailPage({ todos, onToggle, onDelete }: TodoDetailPageProps) {
   // :id di rute "kegiatan/:id" dibaca dari URL, lalu dicari di todos milik App.
   const { id } = useParams();
   const navigate = useNavigate();
@@ -19,12 +26,15 @@ export default function TodoDetailPage({ todos, onToggle, onDelete }) {
     );
   }
 
-  function handleDelete() {
+  // Arrow function, bukan deklarasi function: deklarasi di-hoist sehingga
+  // TypeScript tidak bisa memakai pengecekan `if (!todo)` di atas dan
+  // menganggap todo mungkin undefined.
+  const handleDelete = () => {
     onDelete(todo.id);
     // replace: halaman detail kegiatan yang sudah dihapus tidak perlu bisa
     // dikunjungi lagi lewat tombol Kembali di browser.
     navigate('/', { replace: true });
-  }
+  };
 
   return (
     <article className="detail">

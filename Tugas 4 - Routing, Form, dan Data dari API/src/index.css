@@ -186,6 +186,9 @@ textarea {
 .button {
   padding: 8px 14px;
   background: transparent;
+  /* Eksplisit agar <a class="button"> tidak memakai warna tautan bawaan
+     browser (biru gelap yang kontrasnya buruk di tema gelap). */
+  color: var(--text);
   border: 1px solid var(--border);
   border-radius: 8px;
   cursor: pointer;
@@ -702,6 +705,10 @@ a.button {
 @media (max-width: 480px) {
   .site-header-inner {
     padding: 12px 16px;
+  }
+
+  .nav-link {
+    padding: 6px 10px;
   }
 
   .app {

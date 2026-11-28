@@ -38,7 +38,7 @@ export default function Layout() {
               </li>
               <li>
                 <NavLink to="/kegiatan/baru" className="nav-link">
-                  Tambah kegiatan
+                  Tambah
                 </NavLink>
               </li>
               <li>

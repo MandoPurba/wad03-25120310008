@@ -3,11 +3,26 @@ import FilterBar from './components/FilterBar.jsx';
 import TodoForm from './components/TodoForm.jsx';
 import TodoList from './components/TodoList.jsx';
 import { FILTERS } from './filters.js';
+import { useLocalStorage } from './hooks/useLocalStorage.js';
+
+const STORAGE_KEY = 'tugas3.todos';
+
+function isTodoList(value) {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (todo) =>
+        typeof todo?.id === 'string' &&
+        typeof todo.text === 'string' &&
+        typeof todo.done === 'boolean',
+    )
+  );
+}
 
 export default function App() {
   // Satu-satunya sumber data kegiatan. Komponen lain hanya menerima salinan
   // lewat props dan meminta perubahan lewat fungsi callback.
-  const [todos, setTodos] = useState([]);
+  const [todos, setTodos] = useLocalStorage(STORAGE_KEY, [], isTodoList);
   const [filter, setFilter] = useState('semua');
 
   function addTodo(text) {

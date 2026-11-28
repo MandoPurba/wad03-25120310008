@@ -41,6 +41,11 @@ export default function Layout() {
                   Tambah kegiatan
                 </NavLink>
               </li>
+              <li>
+                <NavLink to="/hari-libur" className="nav-link">
+                  Hari libur
+                </NavLink>
+              </li>
             </ul>
           </nav>
         </div>

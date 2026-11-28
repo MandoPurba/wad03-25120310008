@@ -1,6 +1,7 @@
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import TodoEditor from '../components/TodoEditor.tsx';
 import { usePageTitle } from '../hooks/usePageTitle.ts';
+import { isIsoDate } from '../todo.ts';
 import type { Todo, TodoFields } from '../types.ts';
 import type { TodoFormValues } from '../validation.ts';
 import NotFoundPage from './NotFoundPage.tsx';
@@ -19,13 +20,16 @@ const EMPTY_VALUES: TodoFormValues = {
 };
 
 // Satu halaman untuk dua rute:
-// - /kegiatan/baru      → tidak ada :id, formulir kosong
+// - /kegiatan/baru      → tidak ada :id, formulir kosong (atau diisi dari
+//                          ?judul=&tenggat=, misalnya dari halaman Hari Libur)
 // - /kegiatan/:id/ubah  → formulir diisi data kegiatan yang ada
 export default function TodoFormPage({ todos, onCreate, onUpdate }: TodoFormPageProps) {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const isEdit = id !== undefined;
   const existing = isEdit ? todos.find((todo) => todo.id === id) : undefined;
+  const prefillDate = searchParams.get('tenggat');
 
   usePageTitle(
     isEdit ? (existing ? `Ubah: ${existing.text}` : 'Kegiatan tidak ditemukan') : 'Tambah kegiatan',
@@ -47,7 +51,12 @@ export default function TodoFormPage({ todos, onCreate, onUpdate }: TodoFormPage
         dueDate: existing.dueDate,
         priority: existing.priority,
       }
-    : EMPTY_VALUES;
+    : {
+        ...EMPTY_VALUES,
+        // Isian dari URL tetap melewati validasi yang sama saat disimpan.
+        text: searchParams.get('judul') ?? '',
+        dueDate: isIsoDate(prefillDate) ? prefillDate : '',
+      };
 
   function handleSubmit(fields: TodoFields) {
     // replace: setelah disimpan, tombol Kembali di browser tidak membuka

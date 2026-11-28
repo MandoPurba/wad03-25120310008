@@ -507,6 +507,127 @@ textarea.text-input {
   gap: 8px;
 }
 
+/* Halaman hari libur (data dari API) */
+
+.text-link {
+  color: var(--accent);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.toolbar-label {
+  font-weight: 600;
+}
+
+.select-input {
+  padding: 8px 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.status-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 24px 16px;
+  background: var(--bg);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+}
+
+.status-box.is-error {
+  display: block;
+  background: var(--danger-soft);
+  border: 2px solid var(--danger);
+  color: var(--text);
+}
+
+.status-box.is-error p {
+  margin: 4px 0 16px;
+}
+
+.status-title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+
+.holiday-summary {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+}
+
+.holiday-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.holiday {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.holiday-body {
+  flex: 1;
+  min-width: 200px;
+}
+
+.holiday-body p {
+  margin: 0;
+}
+
+.holiday-date {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.holiday-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.holiday.is-past .holiday-name {
+  color: var(--done);
+  font-weight: 400;
+}
+
 /* Halaman detail dan 404 */
 
 .back-link {

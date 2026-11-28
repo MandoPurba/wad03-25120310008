@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router';
 import Layout from './components/Layout.tsx';
 import { useLocalStorage } from './hooks/useLocalStorage.ts';
+import HolidaysPage from './pages/HolidaysPage.tsx';
 import NotFoundPage from './pages/NotFoundPage.tsx';
 import TodoDetailPage from './pages/TodoDetailPage.tsx';
 import TodoFormPage from './pages/TodoFormPage.tsx';
@@ -70,6 +71,7 @@ export default function App() {
           path="kegiatan/:id/ubah"
           element={<TodoFormPage todos={todos} onCreate={addTodo} onUpdate={updateTodo} />}
         />
+        <Route path="hari-libur" element={<HolidaysPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

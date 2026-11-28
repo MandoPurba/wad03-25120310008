@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import FilterBar from './components/FilterBar.jsx';
-import TodoForm from './components/TodoForm.jsx';
-import TodoList from './components/TodoList.jsx';
-import { FILTERS } from './filters.js';
+import { Route, Routes } from 'react-router';
+import Layout from './components/Layout.jsx';
 import { useLocalStorage } from './hooks/useLocalStorage.js';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+import TodoDetailPage from './pages/TodoDetailPage.jsx';
+import TodoListPage from './pages/TodoListPage.jsx';
 
 const STORAGE_KEY = 'tugas3.todos';
 
@@ -20,10 +20,11 @@ function isTodoList(value) {
 }
 
 export default function App() {
-  // Satu-satunya sumber data kegiatan. Komponen lain hanya menerima salinan
-  // lewat props dan meminta perubahan lewat fungsi callback.
+  // Satu-satunya sumber data kegiatan. Setiap halaman hanya menerima salinan
+  // lewat props dan meminta perubahan lewat fungsi callback, sama seperti
+  // komponen di Tugas 3. Karena App tidak pernah di-unmount saat pindah rute,
+  // data tetap sama di semua halaman.
   const [todos, setTodos] = useLocalStorage(STORAGE_KEY, [], isTodoList);
-  const [filter, setFilter] = useState('semua');
 
   function addTodo(text) {
     setTodos((prev) => [...prev, { id: crypto.randomUUID(), text, done: false }]);
@@ -47,40 +48,28 @@ export default function App() {
     setTodos((prev) => prev.filter((todo) => !todo.done));
   }
 
-  // Nilai turunan: dihitung ulang dari todos dan filter setiap render,
-  // bukan disimpan sebagai state terpisah, jadi tidak mungkin tidak sinkron.
-  const visibleTodos = todos.filter(FILTERS[filter].test);
-  const activeCount = todos.filter(FILTERS.aktif.test).length;
-  const counts = {
-    semua: todos.length,
-    aktif: activeCount,
-    selesai: todos.length - activeCount,
-  };
-
   return (
-    <main className="app">
-      <header className="app-header">
-        <h1 className="app-title">Daftar Kegiatan</h1>
-        <p className="app-summary" aria-live="polite">
-          {todos.length === 0
-            ? 'Belum ada kegiatan.'
-            : `${activeCount} dari ${todos.length} kegiatan belum selesai.`}
-        </p>
-      </header>
-      <TodoForm onAdd={addTodo} />
-      <FilterBar
-        filter={filter}
-        counts={counts}
-        onFilterChange={setFilter}
-        onClearCompleted={clearCompleted}
-      />
-      <TodoList
-        todos={visibleTodos}
-        emptyMessage={FILTERS[filter].emptyMessage}
-        onToggle={toggleTodo}
-        onUpdate={updateTodo}
-        onDelete={deleteTodo}
-      />
-    </main>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route
+          index
+          element={
+            <TodoListPage
+              todos={todos}
+              onAdd={addTodo}
+              onToggle={toggleTodo}
+              onUpdate={updateTodo}
+              onDelete={deleteTodo}
+              onClearCompleted={clearCompleted}
+            />
+          }
+        />
+        <Route
+          path="kegiatan/:id"
+          element={<TodoDetailPage todos={todos} onToggle={toggleTodo} onDelete={deleteTodo} />}
+        />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }

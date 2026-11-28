@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 
 // State lokal:
 // - isEditing: apakah item sedang dalam mode ubah
@@ -82,9 +83,12 @@ export default function TodoItem({ todo, onToggle, onUpdate, onDelete }) {
         checked={todo.done}
         onChange={() => onToggle(todo.id)}
       />
-      <label className="todo-text" htmlFor={checkboxId}>
-        {todo.text}
+      <label className="sr-only" htmlFor={checkboxId}>
+        Tandai selesai: {todo.text}
       </label>
+      <Link to={`/kegiatan/${todo.id}`} className="todo-text">
+        {todo.text}
+      </Link>
       <div className="todo-actions">
         <button
           ref={editButtonRef}

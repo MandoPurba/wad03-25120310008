@@ -11,11 +11,26 @@ export default function App() {
     setTodos((prev) => [...prev, { id: crypto.randomUUID(), text, done: false }]);
   }
 
+  function toggleTodo(id) {
+    setTodos((prev) =>
+      prev.map((todo) => (todo.id === id ? { ...todo, done: !todo.done } : todo)),
+    );
+  }
+
+  function deleteTodo(id) {
+    setTodos((prev) => prev.filter((todo) => todo.id !== id));
+  }
+
   return (
     <main className="app">
       <h1 className="app-title">Daftar Kegiatan</h1>
       <TodoForm onAdd={addTodo} />
-      <TodoList todos={todos} emptyMessage="Belum ada kegiatan." />
+      <TodoList
+        todos={todos}
+        emptyMessage="Belum ada kegiatan."
+        onToggle={toggleTodo}
+        onDelete={deleteTodo}
+      />
     </main>
   );
 }

@@ -92,6 +92,22 @@ export default function TodoEditor({
     });
   }
 
+  // Mencegah klik tombol hilang akibat pergeseran tata letak.
+  //
+  // Urutan event saat tombol diklik: mousedown → (fokus pindah, kolom yang
+  // tadi aktif kena blur) → mouseup → click. Blur menandai kolom sebagai
+  // touched, pesan galatnya muncul DI ATAS tombol, dan tombol terdorong ke
+  // bawah ±30 px. mouseup lalu terjadi di luar tombol sehingga browser tidak
+  // pernah mengirim click: pengguna harus mengklik dua kali.
+  //
+  // Dengan preventDefault pada mousedown, fokus tidak berpindah, blur tidak
+  // terjadi sebelum click, dan handleSubmit yang menampilkan semua galat
+  // sekaligus. Keyboard tidak terpengaruh karena Enter/Spasi tidak memicu
+  // mousedown.
+  function keepFocusOnMouseDown(event: MouseEvent<HTMLButtonElement>) {
+    event.preventDefault();
+  }
+
   function focusField(event: MouseEvent<HTMLAnchorElement>, field: Field) {
     event.preventDefault();
     document.getElementById(FIELD_IDS[field])?.focus();
@@ -234,10 +250,10 @@ export default function TodoEditor({
       </fieldset>
 
       <div className="editor-actions">
-        <button type="submit" className="button button-primary">
+        <button type="submit" className="button button-primary" onMouseDown={keepFocusOnMouseDown}>
           {submitLabel}
         </button>
-        <button type="button" className="button" onClick={onCancel}>
+        <button type="button" className="button" onMouseDown={keepFocusOnMouseDown} onClick={onCancel}>
           Batal
         </button>
       </div>

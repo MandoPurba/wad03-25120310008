@@ -107,3 +107,63 @@ setiap klaim dengan pengukuran, dan menolak dua saran yang terbukti keliru
 (Entri 4 dan Entri 5). Setiap commit perbaikan juga mencantumkan
 `Co-Authored-By: Claude Opus 5`, jadi jejak penggunaan AI bisa ditelusuri
 langsung dari riwayat Git, bukan hanya dari jurnal ini.
+
+---
+
+# Tugas 3 — Aplikasi Daftar Interaktif
+
+## Entri 6 — Membangun aplikasi to-do dengan React
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (CLI, model Claude Opus 5.5 dari Anthropic) |
+| **Prompt** | Instruksi tugas ditempel utuh: "Bangun aplikasi daftar kegiatan (to-do) dengan React atau Vue: tambah, ubah, hapus, tandai selesai, dan filter. Simpan data di localStorage. Pecah antarmuka menjadi minimal 3 komponen dengan props dan state yang jelas." |
+| **Hasil AI** | Proyek React 19 + Vite 8 dengan 4 komponen di bawah `App` (`TodoForm`, `FilterBar`, `TodoList`, `TodoItem`), custom hook `useLocalStorage`, dan `filters.js`. AI memilih React daripada Vue dan menyusun pekerjaan menjadi 7 commit kode, satu fitur per commit: kerangka → tambah → tandai selesai dan hapus → ubah → filter → localStorage → tampilan. |
+| **Verifikasi** | `vite build` dijalankan setelah setiap commit, dan semuanya berhasil tanpa error. Setelah fitur lengkap, aplikasi diuji otomatis di Chromium (Playwright) terhadap hasil build: 30 pemeriksaan untuk kelima fitur, data bertahan setelah reload, data `localStorage` yang rusak, lebar 360 px, dan error konsol. Kontras warna tema terang dan gelap dihitung dengan rumus WCAG 2.1. |
+| **Perubahan** | Uji pertama hanya lulus 29/30. Konsol mencatat `404 (Not Found)` karena browser otomatis meminta `/favicon.ico`, padahal berkas itu tidak ada. Masalah ini ditutup dengan favicon SVG pada commit `10f90d3`, lalu uji ulang lulus 30/30. |
+
+**Keputusan desain yang harus saya pahami untuk Tugas 4.** Bagian ini bukan
+sekadar dicatat, karena aplikasi ini akan dilanjutkan:
+
+- `visibleTodos` dan `counts` **tidak disimpan sebagai state**. Keduanya dihitung
+  dari `todos` + `filter` setiap render. Kalau disimpan terpisah, setiap
+  perubahan `todos` harus diikuti pembaruan `counts`, dan sekali lupa angkanya
+  akan salah.
+- Semua pengubah memakai `setTodos((prev) => ...)` dan selalu menghasilkan array
+  baru lewat `map`/`filter`/spread. Mengubah array lama (misalnya `push`) tidak
+  akan memicu render ulang.
+- `key={todo.id}`, bukan indeks. Dengan indeks, menghapus kegiatan di atas item
+  yang sedang dalam mode ubah akan memindahkan mode ubah itu ke kegiatan lain.
+- `draft` di `TodoItem` sengaja dipisah dari `todo.text`. Selama mengetik, `App`
+  tidak tahu apa-apa, jadi Batal tidak perlu "mengembalikan" data apa pun.
+
+## Entri 7 — Kegagalan uji yang ternyata bukan bug aplikasi
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5), Playwright + Chromium |
+| **Prompt** | Tidak ada prompt terpisah. AI menjalankan pengujian ini sendiri sebagai bagian dari pekerjaan Entri 6. |
+| **Hasil AI** | Skrip uji pertama berhenti di dua tempat sebelum sampai ke akhir. |
+| **Verifikasi** | Kedua kegagalan ditelusuri satu per satu. Tujuannya memastikan bahwa yang salah memang skripnya, bukan aplikasinya. |
+| **Perubahan** | (1) `getByLabel('Kerjakan laporan praktikum')` menemukan **3 elemen**: kotak centang, tombol Ubah, dan tombol Hapus. Ini terjadi karena `aria-label` tombol berbunyi `Hapus "Kerjakan laporan praktikum"` dan pencocokan default Playwright berbasis substring. Skrip diganti menjadi `getByRole('checkbox', { name, exact: true })`. Temuan ini justru mengonfirmasi bahwa nama aksesibel tombol memuat nama kegiatannya, sesuai tujuan. (2) `uncheck()` di filter Selesai *timeout*. Begitu centang dilepas, kegiatan langsung hilang dari daftar karena tidak lagi lolos filter, sehingga Playwright tidak bisa memastikan kotaknya sudah tidak tercentang. Artinya filter bereaksi seketika, dan itu memang perilaku yang benar. Skrip diganti memakai `click()` lalu memeriksa jumlah item. |
+
+## Batasan yang diketahui (bahan Tugas 4)
+
+Hal-hal berikut ditemukan saat pengujian dan sengaja **belum** dikerjakan:
+
+- Menghapus kegiatan tidak bisa dibatalkan (*undo*) dan tidak meminta
+  konfirmasi, termasuk "Hapus yang selesai".
+- Setelah tombol Hapus ditekan, elemen yang sedang fokus ikut hilang, sehingga
+  fokus keyboard kembali ke `body`.
+- Perubahan di satu tab tidak terlihat di tab lain sebelum dimuat ulang, karena
+  event `storage` belum didengarkan.
+- Pada lebar 360 px, tombol Ubah/Hapus turun ke baris sendiri, sehingga daftar
+  yang panjang cukup tinggi.
+
+## Pernyataan penggunaan AI (Tugas 3)
+
+Kode aplikasi, `README.md`, diagram komponen, dan jurnal ini dibuat dengan
+bantuan **Claude Code (Claude Opus 5.5, Anthropic)**. Setiap commit Tugas 3
+mencantumkan `Co-Authored-By: Claude Opus 5.5`, sehingga jejaknya bisa
+ditelusuri dari riwayat Git. Pengujian dilakukan dengan menjalankan aplikasi
+yang sudah di-build di browser, bukan hanya dengan membaca kodenya.

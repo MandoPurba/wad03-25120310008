@@ -17,6 +17,10 @@ export default function App() {
     );
   }
 
+  function updateTodo(id, text) {
+    setTodos((prev) => prev.map((todo) => (todo.id === id ? { ...todo, text } : todo)));
+  }
+
   function deleteTodo(id) {
     setTodos((prev) => prev.filter((todo) => todo.id !== id));
   }
@@ -29,6 +33,7 @@ export default function App() {
         todos={todos}
         emptyMessage="Belum ada kegiatan."
         onToggle={toggleTodo}
+        onUpdate={updateTodo}
         onDelete={deleteTodo}
       />
     </main>

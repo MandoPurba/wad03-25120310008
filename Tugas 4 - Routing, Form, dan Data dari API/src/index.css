@@ -1,0 +1,281 @@
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --text: #1c1e21;
+  --text-muted: #5b6270;
+  --border: #d7dbe2;
+  --accent: #2554c7;
+  --accent-text: #ffffff;
+  --accent-soft: #e6ecfb;
+  --danger: #b3261e;
+  --done: #6b7280;
+  --focus: #2554c7;
+  --radius: 10px;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171b;
+    --surface: #1f2228;
+    --text: #e9ebef;
+    --text-muted: #a3aab6;
+    --border: #353a44;
+    --accent: #8aa8ff;
+    --accent-text: #0f1524;
+    --accent-soft: #263150;
+    --danger: #ff9a92;
+    --done: #8c93a0;
+    --focus: #8aa8ff;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Tata letak */
+
+.app {
+  max-width: 640px;
+  margin: 48px auto;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.app-header {
+  margin-bottom: 20px;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.app-summary {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+}
+
+/* Tombol dan kolom isian */
+
+.text-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.button {
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.button-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.1);
+}
+
+.button-danger {
+  color: var(--danger);
+}
+
+.button-link {
+  padding: 6px 4px;
+  border-color: transparent;
+  color: var(--text-muted);
+  text-decoration: underline;
+}
+
+/* TodoForm */
+
+.todo-form-label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.todo-form-row {
+  display: flex;
+  gap: 8px;
+}
+
+/* FilterBar */
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 20px 0 12px;
+}
+
+.filter-group {
+  display: flex;
+  gap: 4px;
+}
+
+.filter-button {
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.filter-button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.filter-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+/* TodoList dan TodoItem */
+
+.todo-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.todo-check {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.todo-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.todo-item.is-done .todo-text {
+  color: var(--done);
+  text-decoration: line-through;
+}
+
+.todo-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.todo-edit {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+}
+
+.todo-empty {
+  margin: 0;
+  padding: 32px 0;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* Ponsel */
+
+@media (max-width: 480px) {
+  .app {
+    margin: 0;
+    min-height: 100vh;
+    padding: 20px 16px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .todo-item {
+    flex-wrap: wrap;
+  }
+
+  .todo-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .todo-edit {
+    flex-wrap: wrap;
+  }
+
+  .todo-edit .text-input {
+    flex-basis: 100%;
+  }
+}

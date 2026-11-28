@@ -1,11 +1,14 @@
 import { useState } from 'react';
+import FilterBar from './components/FilterBar.jsx';
 import TodoForm from './components/TodoForm.jsx';
 import TodoList from './components/TodoList.jsx';
+import { FILTERS } from './filters.js';
 
 export default function App() {
   // Satu-satunya sumber data kegiatan. Komponen lain hanya menerima salinan
   // lewat props dan meminta perubahan lewat fungsi callback.
   const [todos, setTodos] = useState([]);
+  const [filter, setFilter] = useState('semua');
 
   function addTodo(text) {
     setTodos((prev) => [...prev, { id: crypto.randomUUID(), text, done: false }]);
@@ -25,13 +28,40 @@ export default function App() {
     setTodos((prev) => prev.filter((todo) => todo.id !== id));
   }
 
+  function clearCompleted() {
+    setTodos((prev) => prev.filter((todo) => !todo.done));
+  }
+
+  // Nilai turunan: dihitung ulang dari todos dan filter setiap render,
+  // bukan disimpan sebagai state terpisah, jadi tidak mungkin tidak sinkron.
+  const visibleTodos = todos.filter(FILTERS[filter].test);
+  const activeCount = todos.filter(FILTERS.aktif.test).length;
+  const counts = {
+    semua: todos.length,
+    aktif: activeCount,
+    selesai: todos.length - activeCount,
+  };
+
   return (
     <main className="app">
-      <h1 className="app-title">Daftar Kegiatan</h1>
+      <header className="app-header">
+        <h1 className="app-title">Daftar Kegiatan</h1>
+        <p className="app-summary" aria-live="polite">
+          {todos.length === 0
+            ? 'Belum ada kegiatan.'
+            : `${activeCount} dari ${todos.length} kegiatan belum selesai.`}
+        </p>
+      </header>
       <TodoForm onAdd={addTodo} />
+      <FilterBar
+        filter={filter}
+        counts={counts}
+        onFilterChange={setFilter}
+        onClearCompleted={clearCompleted}
+      />
       <TodoList
-        todos={todos}
-        emptyMessage="Belum ada kegiatan."
+        todos={visibleTodos}
+        emptyMessage={FILTERS[filter].emptyMessage}
         onToggle={toggleTodo}
         onUpdate={updateTodo}
         onDelete={deleteTodo}

@@ -167,3 +167,101 @@ bantuan **Claude Code (Claude Opus 5.5, Anthropic)**. Setiap commit Tugas 3
 mencantumkan `Co-Authored-By: Claude Opus 5.5`, sehingga jejaknya bisa
 ditelusuri dari riwayat Git. Pengujian dilakukan dengan menjalankan aplikasi
 yang sudah di-build di browser, bukan hanya dengan membaca kodenya.
+
+---
+
+# Tugas 4 — Routing, Form, dan Data dari API
+
+## Entri 8 — Routing dan migrasi ke TypeScript
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (CLI, model Claude Opus 5.5 dari Anthropic) |
+| **Prompt** | Instruksi Tugas 4 ditempel utuh: "Lanjutkan aplikasi Tugas 3. Tambahkan: (a) minimal dua halaman dengan routing, (b) form dengan validasi dan pesan galat yang jelas, (c) pengambilan data dari API publik pilihan Anda lengkap dengan status memuat dan penanganan galat." Di tengah pengerjaan, saya menambahkan: "use typescript". |
+| **Hasil AI** | Kode Tugas 3 disalin ke folder baru tanpa perubahan (`258c810`), lalu ditambah routing dengan React Router 8 (`c7efdc1`): halaman daftar, detail `/kegiatan/:id`, dan 404. Karena permintaan TypeScript datang setelah dua commit itu, AI membuat satu commit migrasi tersendiri (`8ea2cbd`) dengan `strict` dan `noUncheckedIndexedAccess`, dan fitur berikutnya langsung ditulis dalam TypeScript. |
+| **Verifikasi** | Uji routing di Chromium dijalankan sebelum dan sesudah migrasi, dan hasilnya identik: rute detail, 404, `:id` yang tidak ada, filter di URL bertahan setelah reload, fokus pindah ke `<main>`, dan tanpa error konsol. `tsc --noEmit` lulus tanpa galat. |
+| **Perubahan** | `tsc` menemukan satu masalah nyata: `handleDelete` di `TodoDetailPage` adalah deklarasi `function`. Deklarasi seperti itu di-hoist, sehingga TypeScript tidak memakai pengecekan `if (!todo) return` di atasnya dan menganggap `todo` bisa `undefined`. Fungsi itu diubah menjadi *arrow function*. |
+
+## Entri 9 — Kasus kode AI yang salah: klik pertama pada tombol Simpan hilang
+
+Ini kasus yang diminta instruksi tugas: kode dari AI yang salah, buktinya, dan
+cara memperbaikinya.
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5), Playwright + Chromium |
+| **Prompt** | Bagian (b) instruksi tugas: "form dengan validasi dan pesan galat yang jelas". |
+| **Hasil AI** | `TodoEditor` dengan pola yang umum dipakai: galat sebuah kolom muncul setelah kolom itu ditinggalkan (blur), dan pesan galatnya ditaruh **di atas** kolom. Kode ini di-commit apa adanya pada `446a6d4`. |
+| **Verifikasi** | Uji otomatis formulir berhenti di pemeriksaan ke-11: setelah mengisi tenggat kemarin lalu mengklik "Tambah kegiatan", ringkasan galat tidak muncul. Saat langkahnya diulang satu per satu, ternyata klik **pertama tidak berbuat apa-apa** dan baru klik kedua yang memunculkan ringkasan. |
+| **Perubahan** | Diperbaiki di commit `77d913a`. Rinciannya di bawah. |
+
+**Penyebab.** Saat tombol ditekan, event berjalan dengan urutan `mousedown` →
+fokus pindah (kolom tanggal kena `blur`) → `mouseup` → `click`. `handleBlur`
+menandai kolom tanggal sebagai *touched*, sehingga pesan "Tenggat tidak boleh
+sebelum hari ini." muncul di atas kolom itu dan semua yang ada di bawahnya,
+termasuk tombol, terdorong ke bawah. Akibatnya `mouseup` terjadi di elemen lain,
+sehingga browser tidak menganggapnya sebagai klik pada tombol.
+
+**Bukti.** Event dicatat di Chromium dengan viewport 1280×900, dan klik
+dilakukan 4 px dari tepi atas tombol:
+
+| | Tombol bergeser | Urutan event | Submit? |
+|---|---|---|---|
+| Kode AI (`446a6d4`) | 30 px | `mousedown:BUTTON → blur:field-dueDate → mouseup:LABEL → click:FORM` | Tidak |
+| Setelah perbaikan (`77d913a`) | 0 px | `mousedown:BUTTON → mouseup:BUTTON → click:BUTTON → submit:FORM` | Ya |
+
+`mouseup` mendarat di label radio "Prioritas" yang bergeser ke bawah kursor.
+Karena `mousedown` dan `mouseup` terjadi di elemen yang berbeda, browser
+mengirim `click` ke leluhur bersama keduanya, yaitu `FORM`, bukan ke tombol.
+Pengguna sungguhan akan mengalami hal yang sama: harus mengklik dua kali dan
+tidak tahu kenapa.
+
+**Bukti pertama yang saya kumpulkan juga keliru.** Pengukuran awal memakai
+`mouse.down()` pada koordinat tombol dan juga menunjukkan pergeseran 30 px.
+Namun ketika event-nya dicatat, `mousedown` ternyata jatuh di elemen `HTML`,
+bukan di tombol. Tombol berada di y ≈ 713–750 pada viewport setinggi 720 px,
+jadi titik kliknya berada di bawah layar. Berbeda dengan `click()`,
+`mouse.down()` milik Playwright tidak menggulir halaman lebih dulu. Pengukuran
+diulang setelah tombol digulir ke dalam layar, dan barulah tabel di atas
+didapat. Pelajarannya: angka yang cocok dengan dugaan belum tentu membuktikan
+dugaan itu.
+
+**Perbaikan.** Tombol Simpan dan Batal memanggil `preventDefault()` pada
+`mousedown`. Dengan begitu fokus tidak berpindah, tidak ada `blur` sebelum
+`click`, dan `handleSubmit` yang menampilkan semua galat sekaligus. Pengguna
+keyboard tidak terpengaruh, karena Enter dan Spasi tidak memicu `mousedown`.
+Setelah perbaikan, uji formulir lulus 35/35.
+
+## Entri 10 — Memilih API publik
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5), pencarian web, `curl` |
+| **Prompt** | "cari api publik untuk ini" |
+| **Hasil AI** | Awalnya AI langsung memakai Nager.Date tanpa diminta mencari pembanding. Setelah prompt di atas, AI mencari di web dan menguji setiap kandidat dengan `curl`: apakah masih hidup, apakah mengirim header CORS, dan seperti apa isinya (lihat tabel di README). AI merekomendasikan api-harilibur.netlify.app, dan saya memilihnya. |
+| **Verifikasi** | Isi API dicek langsung, bukan hanya dokumentasinya. Untuk Indonesia 2026, Nager.Date hanya memuat **8** hari libur tanpa Idul Fitri, Nyepi, maupun Waisak, sedangkan api-harilibur memuat 16 libur nasional. Dua API dari hasil pencarian (`*.vercel.app`) sudah mati dengan HTTP 402, dan dua lainnya tidak merespons. |
+| **Perubahan** | Pemeriksaan data mentah menemukan tiga hal yang tidak disebut di mana pun. (1) Tanggal tanpa nol di depan (`"2026-01-1"`), padahal perbandingan string dan `<input type="date">` butuh `"2026-01-01"`. (2) Urutan data acak. (3) Tahun yang tidak ada datanya menghasilkan `200` + `[]`, bukan galat. Ketiganya ditangani di `parseHolidays` dan halaman Hari Libur, lalu diuji: 26/26 lulus. |
+
+**Catatan sumber data.** Pemberitaan tentang SKB 3 Menteri (Bisnis.com,
+detikcom) menyebut 17 hari libur nasional untuk 2026, sedangkan api-harilibur
+memuat 16. Data API ini bukan sumber resmi, dan keterbatasan itu disebutkan di
+README.
+
+## Entri 11 — Masalah tampilan yang ditemukan dari tangkapan layar
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | Tidak ada prompt terpisah. AI memeriksa tangkapan layarnya sendiri sebelum dokumentasi ditulis. |
+| **Hasil AI** | Dari tangkapan layar ditemukan dua masalah. (1) Tombol "Ubah" berwarna biru tautan bawaan browser, karena `<a class="button">` tidak mendapat warna dari `.button`; di tema gelap kontrasnya buruk. (2) Pada lebar 360 px, navigasi terlipat menjadi dua baris. |
+| **Verifikasi** | Setelah perbaikan diukur di browser: warna "Ubah" `rgb(28,30,33)` di tema terang dan `rgb(233,235,239)` di tema gelap (sama dengan warna teks), navigasi satu baris, dan `scrollWidth` 360. |
+| **Perubahan** | Commit `08e4717`. Semua uji dijalankan ulang dan tetap lulus. |
+
+## Pernyataan penggunaan AI (Tugas 4)
+
+Kode aplikasi, pengujian, `README.md`, dan jurnal ini dibuat dengan bantuan
+**Claude Code (Claude Opus 5.5, Anthropic)**, dan setiap commit Tugas 4
+mencantumkan `Co-Authored-By: Claude Opus 5.5`. Keputusan yang saya ambil
+sendiri adalah memakai TypeScript dan memilih api-harilibur. Kasus kode AI yang
+salah di Entri 9 sengaja di-commit dalam keadaan salah (`446a6d4`) sebelum
+diperbaiki (`77d913a`), supaya buktinya bisa diperiksa langsung di riwayat Git.

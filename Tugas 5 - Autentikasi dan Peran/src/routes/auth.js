@@ -12,6 +12,7 @@ import { createLimiter, tooManyRequests } from '../rateLimit.js';
 
 const SQLITE_CONSTRAINT_UNIQUE = 2067;
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
+const ONE_HOUR = 60 * 60 * 1000;
 
 export function authRouter(db) {
   const router = Router();
@@ -27,8 +28,18 @@ export function authRouter(db) {
   const failedPerAccount = createLimiter({ limit: 5, windowMs: FIFTEEN_MINUTES });
   const failedPerIp = createLimiter({ limit: 50, windowMs: FIFTEEN_MINUTES });
 
+  // Jawaban 409 "Nama pengguna sudah dipakai" tidak bisa dihilangkan (nama
+  // harus unik, dan pengguna perlu tahu kenapa gagal), jadi /register bisa
+  // dipakai untuk mengecek nama mana yang terdaftar. Yang bisa dilakukan:
+  // membatasi jumlahnya supaya tidak bisa dilakukan massal.
+  const registerPerIp = createLimiter({ limit: 10, windowMs: ONE_HOUR });
+
   // Daftar. Peran selalu 'pengguna'; isian `role` dari klien diabaikan.
   router.post('/register', async (req, res) => {
+    const wait = registerPerIp.retryAfter(req.ip);
+    if (wait) return tooManyRequests(res, wait, 'mendaftar');
+    registerPerIp.hit(req.ip);
+
     const { value, errors } = validateCredentials(req.body ?? {});
     if (Object.keys(errors).length) {
       return res.status(400).json({ error: 'Data tidak valid.', details: errors });

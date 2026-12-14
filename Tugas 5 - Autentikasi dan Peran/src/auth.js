@@ -136,6 +136,16 @@ export async function ensureAdmin(db, username, password) {
           'Akun itu tidak dinaikkan menjadi admin; pilih ADMIN_USERNAME lain.',
       );
     }
+    // ADMIN_PASSWORD adalah sumber kebenaran. Kalau operator menggantinya
+    // (misalnya karena sandi lama bocor), sandi lama harus berhenti berlaku
+    // dan semua sesi yang dibuat dengan sandi lama ikut dicabut.
+    if (!(await verifyPassword(password, existing.password_hash))) {
+      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(
+        await hashPassword(password),
+        existing.id,
+      );
+      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(existing.id);
+    }
     return;
   }
   db.prepare("INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'admin')").run(

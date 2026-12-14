@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer, type AddressInfo } from 'node:net';
 import type { DatabaseSync } from 'node:sqlite';
-import { openDatabase } from '../src/db.ts';
+import { openDatabase } from '../src/db/database.ts';
 import { createApp } from '../src/app.ts';
 
 export interface CallResult {

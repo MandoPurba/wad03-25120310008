@@ -1,9 +1,9 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { openDatabase } from '../src/db.ts';
-import { ensureAdmin } from '../src/auth.ts';
+import { openDatabase } from '../../src/db/database.ts';
+import { ensureAdmin } from '../../src/services/admin.ts';
 import type { DatabaseSync } from 'node:sqlite';
-import { client, listen } from './helpers.ts';
+import { client, listen } from '../helpers.ts';
 
 let db: DatabaseSync;
 let app: Awaited<ReturnType<typeof listen>>;

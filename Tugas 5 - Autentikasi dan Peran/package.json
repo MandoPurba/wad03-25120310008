@@ -11,8 +11,8 @@
     "dev": "node --env-file-if-exists=.env --watch src/server.ts",
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc",
-    "seed": "node --env-file-if-exists=.env src/seed.ts",
-    "bukti": "node bukti/jalankan-koleksi.ts"
+    "seed": "node --env-file-if-exists=.env src/db/seed.ts",
+    "bukti": "node bukti/skrip/jalankan-koleksi.ts"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",

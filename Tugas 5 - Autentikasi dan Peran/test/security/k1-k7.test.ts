@@ -3,9 +3,10 @@
 // pada versi awal uji-uji ini gagal, dan setelah perbaikan semuanya lulus.
 import { test as baseTest, describe, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { ensureAdmin, verifyPassword } from '../src/auth.ts';
-import type { UserRow } from '../src/types.ts';
-import { runServer, startApp } from './helpers.ts';
+import { ensureAdmin } from '../../src/services/admin.ts';
+import { verifyPassword } from '../../src/services/password.ts';
+import type { UserRow } from '../../src/types.ts';
+import { runServer, startApp } from '../helpers.ts';
 
 const test = (name: string, fn: (t: TestContext) => Promise<void>) =>
   baseTest(name, { timeout: 30_000 }, fn);

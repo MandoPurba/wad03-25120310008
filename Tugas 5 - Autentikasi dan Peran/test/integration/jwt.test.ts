@@ -1,10 +1,10 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { SignJWT, UnsecuredJWT, decodeJwt, decodeProtectedHeader } from 'jose';
-import { openDatabase } from '../src/db.ts';
-import { ensureAdmin } from '../src/auth.ts';
-import { TOKEN_TTL_SECONDS, createTokenService } from '../src/jwt.ts';
-import { client, listen, randomSecret, runServer } from './helpers.ts';
+import { openDatabase } from '../../src/db/database.ts';
+import { ensureAdmin } from '../../src/services/admin.ts';
+import { TOKEN_TTL_SECONDS, createTokenService } from '../../src/services/token.ts';
+import { client, listen, randomSecret, runServer } from '../helpers.ts';
 
 /** Aplikasi dengan kunci yang diketahui uji, supaya uji bisa memalsukan token. */
 async function setup(t: TestContext) {

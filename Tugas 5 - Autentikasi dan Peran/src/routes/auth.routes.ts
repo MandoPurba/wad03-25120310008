@@ -1,17 +1,13 @@
 import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
-import {
-  hashPassword,
-  recordSession,
-  revokeSession,
-  userToJson,
-  validateCredentials,
-  verifyPassword,
-} from '../auth.ts';
-import type { TokenService } from '../jwt.ts';
-import { authenticate } from '../middleware/auth.ts';
-import { createLimiter, tooManyRequests } from '../rateLimit.ts';
+import { authenticate } from '../middleware/authenticate.ts';
+import { createLimiter, tooManyRequests } from '../middleware/rateLimit.ts';
+import { hashPassword, verifyPassword } from '../services/password.ts';
+import { recordSession, revokeSession } from '../services/session.ts';
+import type { TokenService } from '../services/token.ts';
 import type { UserRow } from '../types.ts';
+import { userToJson } from '../utils/serializers.ts';
+import { validateCredentials } from '../validators/credentials.ts';
 
 const SQLITE_CONSTRAINT_UNIQUE = 2067;
 const FIFTEEN_MINUTES = 15 * 60 * 1000;

@@ -19,5 +19,5 @@
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "bukti/jalankan-koleksi.ts"]
+  "include": ["src", "test", "bukti/skrip/*.ts"]
 }

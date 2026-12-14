@@ -5,10 +5,10 @@
 //
 //   git worktree add --detach /tmp/awal b82e641
 //   ln -s "$PWD/node_modules" "/tmp/awal/Tugas 5 - Autentikasi dan Peran/node_modules"
-//   node bukti/serangan-versi-awal.mjs "/tmp/awal/Tugas 5 - Autentikasi dan Peran"
+//   node bukti/skrip/serangan-versi-awal.mjs "/tmp/awal/Tugas 5 - Autentikasi dan Peran"
 //   git worktree remove --force /tmp/awal
 //
-// Keluarannya tersimpan di bukti/serangan-versi-awal.txt.
+// Keluarannya tersimpan di bukti/hasil/serangan-versi-awal.txt.
 const root = process.argv[2];
 const { openDatabase } = await import(root + '/src/db.js');
 const { createApp } = await import(root + '/src/app.js');

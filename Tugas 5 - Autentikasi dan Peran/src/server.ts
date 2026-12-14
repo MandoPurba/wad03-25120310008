@@ -1,37 +1,23 @@
-import { openDatabase } from './db.ts';
+// Titik masuk: baca konfigurasi, buka basis data, pastikan admin ada, lalu
+// nyalakan server. Konfigurasi yang tidak layak menghentikan server (exit 1).
 import { createApp } from './app.ts';
-import { adminPasswordProblem, ensureAdmin, validateCredentials } from './auth.ts';
-import { jwtSecretProblem } from './jwt.ts';
+import { loadConfig } from './config.ts';
+import { openDatabase } from './db/database.ts';
+import { ensureAdmin } from './services/admin.ts';
 
-const PORT = Number(process.env.PORT) || 3000;
-const DB_PATH = process.env.DB_PATH || 'data/kegiatan.db';
-
-// Kunci JWT hanya dari variabel lingkungan. Tanpa kunci yang layak server
-// tidak menyala; tidak ada nilai cadangan yang tertulis di kode.
-const { JWT_SECRET } = process.env;
-const secretProblem = jwtSecretProblem(JWT_SECRET);
-if (secretProblem) {
-  console.error(`${secretProblem} Lihat .env.example untuk cara membuatnya.`);
+let config;
+try {
+  config = loadConfig();
+} catch (err) {
+  console.error((err as Error).message);
   process.exit(1);
 }
 
-const db = openDatabase(DB_PATH);
+const db = openDatabase(config.dbPath);
 
-// Akun admin dibuat dari variabel lingkungan, bukan lewat endpoint daftar.
-const { ADMIN_USERNAME, ADMIN_PASSWORD } = process.env;
-if (ADMIN_USERNAME && ADMIN_PASSWORD) {
-  const { errors } = validateCredentials({ username: ADMIN_USERNAME, password: ADMIN_PASSWORD });
-  if (Object.keys(errors).length) {
-    console.error('ADMIN_USERNAME/ADMIN_PASSWORD tidak valid:', errors);
-    process.exit(1);
-  }
-  const problem = adminPasswordProblem(ADMIN_PASSWORD);
-  if (problem) {
-    console.error(`ADMIN_PASSWORD ditolak: ${problem}`);
-    process.exit(1);
-  }
+if (config.admin) {
   try {
-    await ensureAdmin(db, ADMIN_USERNAME, ADMIN_PASSWORD);
+    await ensureAdmin(db, config.admin.username, config.admin.password);
   } catch (err) {
     console.error((err as Error).message);
     process.exit(1);
@@ -40,8 +26,6 @@ if (ADMIN_USERNAME && ADMIN_PASSWORD) {
   console.warn('ADMIN_USERNAME/ADMIN_PASSWORD tidak diisi; tidak ada akun admin yang dibuat.');
 }
 
-const app = createApp(db, { jwtSecret: JWT_SECRET! });
-
-app.listen(PORT, () => {
-  console.log(`API berjalan di http://localhost:${PORT}`);
+createApp(db, { jwtSecret: config.jwtSecret }).listen(config.port, () => {
+  console.log(`API berjalan di http://localhost:${config.port}`);
 });

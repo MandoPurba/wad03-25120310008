@@ -1,9 +1,8 @@
 import { Router, type Response } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
-import { userToJson } from '../auth.ts';
-import { authorizeSelfOrAdmin } from '../middleware/auth.ts';
+import { authorizeSelfOrAdmin } from '../middleware/authorize.ts';
 import type { TodoRow, UserRow } from '../types.ts';
-import { todoToJson } from './todos.ts';
+import { todoToJson, userToJson } from '../utils/serializers.ts';
 
 /**
  * Data milik satu pengguna. Dipasang setelah authenticate.

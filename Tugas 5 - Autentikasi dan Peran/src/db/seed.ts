@@ -9,9 +9,10 @@
 // tetap hanya dari ADMIN_USERNAME/ADMIN_PASSWORD.
 import { randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { hashPassword, validateCredentials } from './auth.ts';
-import { openDatabase } from './db.ts';
-import type { Priority } from './types.ts';
+import { hashPassword } from '../services/password.ts';
+import type { Priority } from '../types.ts';
+import { validateCredentials } from '../validators/credentials.ts';
+import { openDatabase } from './database.ts';
 
 interface SeedTodo {
   title: string;

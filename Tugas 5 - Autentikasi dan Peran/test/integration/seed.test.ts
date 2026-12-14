@@ -4,9 +4,9 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ensureAdmin } from '../src/auth.ts';
-import { SEED_USERS, seed } from '../src/seed.ts';
-import { startApp } from './helpers.ts';
+import { ensureAdmin } from '../../src/services/admin.ts';
+import { SEED_USERS, seed } from '../../src/db/seed.ts';
+import { startApp } from '../helpers.ts';
 
 test('seeder membuat 2 akun pengguna beserta kegiatannya, dan sandinya bisa dipakai masuk', async (t) => {
   const api = await startApp(t);
@@ -70,7 +70,7 @@ test('npm run seed: menolak NODE_ENV=production, dan tidak ada sandi di kode', (
   const dir = mkdtempSync(join(tmpdir(), 'tugas5-seed-'));
   try {
     const run = (env: Record<string, string>) =>
-      spawnSync(process.execPath, ['src/seed.ts'], {
+      spawnSync(process.execPath, ['src/db/seed.ts'], {
         env: { PATH: process.env.PATH ?? '', DB_PATH: join(dir, 'seed.db'), ...env },
         encoding: 'utf8',
       });
@@ -86,5 +86,5 @@ test('npm run seed: menolak NODE_ENV=production, dan tidak ada sandi di kode', (
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  assert.doesNotMatch(readFileSync('src/seed.ts', 'utf8'), /password:\s*'/);
+  assert.doesNotMatch(readFileSync('src/db/seed.ts', 'utf8'), /password:\s*'/);
 });

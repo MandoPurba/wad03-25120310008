@@ -1,11 +1,11 @@
-// Menjalankan bukti/tugas5.postman_collection.json terhadap server sungguhan,
+// Menjalankan bukti/postman/tugas5.postman_collection.json terhadap server sungguhan,
 // tanpa Postman/Newman. Server dinyalakan dengan basis data sementara dan
 // sandi admin acak (tidak disimpan di mana pun), lalu setiap request dikirim
 // berurutan dan tes status di koleksi diperiksa.
 //
-//   npm run bukti   (node bukti/jalankan-koleksi.ts)
+//   npm run bukti   (node bukti/skrip/jalankan-koleksi.ts)
 //
-// Keluaran: bukti/hasil-koleksi.txt dan bukti/hasil-koleksi.json.
+// Keluaran: bukti/hasil/hasil-koleksi.txt dan bukti/hasil/hasil-koleksi.json.
 // Token di keluaran dipotong supaya tidak tersimpan utuh.
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -13,7 +13,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { freePort } from '../test/helpers.ts';
+import { freePort } from '../../test/helpers.ts';
 
 // Bagian koleksi Postman v2.1 yang dipakai skrip ini.
 interface PostmanRequest {
@@ -34,9 +34,10 @@ interface PostmanCollection {
 }
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, '..');
+const root = join(here, '..', '..');
+const bukti = join(here, '..');
 const collection = JSON.parse(
-  readFileSync(join(here, 'tugas5.postman_collection.json'), 'utf8'),
+  readFileSync(join(bukti, 'postman', 'tugas5.postman_collection.json'), 'utf8'),
 ) as PostmanCollection;
 
 const port = await freePort();
@@ -143,7 +144,7 @@ for (const r of results) {
 }
 const passed = results.filter((r) => r.ok).length;
 lines.push('', `${passed}/${results.length} request sesuai harapan`);
-writeFileSync(join(here, 'hasil-koleksi.txt'), `${lines.join('\n').trim()}\n`);
-writeFileSync(join(here, 'hasil-koleksi.json'), `${JSON.stringify(results, null, 2)}\n`);
+writeFileSync(join(bukti, 'hasil', 'hasil-koleksi.txt'), `${lines.join('\n').trim()}\n`);
+writeFileSync(join(bukti, 'hasil', 'hasil-koleksi.json'), `${JSON.stringify(results, null, 2)}\n`);
 console.log(lines.join('\n'));
 process.exitCode = passed === results.length ? 0 : 1;

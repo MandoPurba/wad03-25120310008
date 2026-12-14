@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
-import type { Role } from './types.ts';
+import type { Role } from '../types.ts';
 
 /** Masa berlaku token: 1 jam sejak masuk. */
 export const TOKEN_TTL_SECONDS = 60 * 60;

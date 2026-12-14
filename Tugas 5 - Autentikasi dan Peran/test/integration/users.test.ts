@@ -1,7 +1,7 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { ensureAdmin } from '../src/auth.ts';
-import { startApp } from './helpers.ts';
+import { ensureAdmin } from '../../src/services/admin.ts';
+import { startApp } from '../helpers.ts';
 
 /** Admin, budi (2 kegiatan, 1 selesai), dan cici (1 kegiatan). */
 async function setup(t: TestContext) {

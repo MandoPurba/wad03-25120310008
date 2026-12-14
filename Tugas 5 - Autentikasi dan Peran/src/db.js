@@ -11,7 +11,9 @@ const SCHEMA = `
                 CHECK (priority IN ('rendah', 'sedang', 'tinggi')),
     due_date    TEXT,
     done        INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),
-    created_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    created_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    -- Pemilik kegiatan. Setiap kueri kegiatan selalu disaring dengan kolom ini.
+    user_id     INTEGER REFERENCES users (id) ON DELETE CASCADE
   );
 
   CREATE TABLE IF NOT EXISTS users (
@@ -35,6 +37,19 @@ const SCHEMA = `
 `;
 
 /**
+ * Basis data yang dibuat sebelum kegiatan punya pemilik belum memiliki kolom
+ * user_id. Kolomnya ditambahkan; baris lama bernilai NULL sehingga tidak
+ * terlihat oleh pengguna mana pun (lebih aman daripada diberikan ke seseorang).
+ */
+function migrate(db) {
+  const columns = db.prepare('PRAGMA table_info(todos)').all().map((c) => c.name);
+  if (!columns.includes('user_id')) {
+    db.exec('ALTER TABLE todos ADD COLUMN user_id INTEGER REFERENCES users (id) ON DELETE CASCADE');
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS todos_user_id ON todos (user_id)');
+}
+
+/**
  * Membuka basis data SQLite dan memastikan skemanya ada.
  * `':memory:'` dipakai oleh pengujian supaya setiap uji mulai dari kosong.
  */
@@ -43,5 +58,6 @@ export function openDatabase(path) {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
+  migrate(db);
   return db;
 }

@@ -68,19 +68,24 @@ function parseId(raw) {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
+/**
+ * Router kegiatan. Dipasang setelah requireAuth, jadi req.user selalu ada.
+ * Semua kueri disaring dengan user_id: kegiatan milik orang lain dijawab 404,
+ * bukan 403, supaya keberadaan id milik orang lain tidak ikut terbocorkan.
+ */
 export function todosRouter(db) {
   const router = Router();
 
-  const findById = db.prepare('SELECT * FROM todos WHERE id = ?');
+  const findById = db.prepare('SELECT * FROM todos WHERE id = ? AND user_id = ?');
 
   router.get('/', (req, res) => {
-    const rows = db.prepare('SELECT * FROM todos ORDER BY id').all();
+    const rows = db.prepare('SELECT * FROM todos WHERE user_id = ? ORDER BY id').all(req.user.id);
     res.json(rows.map(toJson));
   });
 
   router.get('/:id', (req, res) => {
     const id = parseId(req.params.id);
-    const row = id && findById.get(id);
+    const row = id && findById.get(id, req.user.id);
     if (!row) return res.status(404).json({ error: 'Kegiatan tidak ditemukan.' });
     res.json(toJson(row));
   });
@@ -92,22 +97,26 @@ export function todosRouter(db) {
     }
     const { lastInsertRowid } = db
       .prepare(
-        `INSERT INTO todos (title, description, priority, due_date, done)
-         VALUES (?, ?, ?, ?, ?)`,
+        `INSERT INTO todos (user_id, title, description, priority, due_date, done)
+         VALUES (?, ?, ?, ?, ?, ?)`,
       )
       .run(
+        req.user.id,
         value.title,
         value.description ?? '',
         value.priority ?? 'sedang',
         value.dueDate ?? null,
         value.done ? 1 : 0,
       );
-    res.status(201).location(`/api/todos/${lastInsertRowid}`).json(toJson(findById.get(lastInsertRowid)));
+    res
+      .status(201)
+      .location(`/api/todos/${lastInsertRowid}`)
+      .json(toJson(findById.get(lastInsertRowid, req.user.id)));
   });
 
   router.patch('/:id', (req, res) => {
     const id = parseId(req.params.id);
-    const row = id && findById.get(id);
+    const row = id && findById.get(id, req.user.id);
     if (!row) return res.status(404).json({ error: 'Kegiatan tidak ditemukan.' });
 
     const { value, errors } = validate(req.body ?? {}, { partial: true });
@@ -123,14 +132,16 @@ export function todosRouter(db) {
     };
     db.prepare(
       `UPDATE todos SET title = ?, description = ?, priority = ?, due_date = ?, done = ?
-       WHERE id = ?`,
-    ).run(next.title, next.description, next.priority, next.due_date, next.done, id);
-    res.json(toJson(findById.get(id)));
+       WHERE id = ? AND user_id = ?`,
+    ).run(next.title, next.description, next.priority, next.due_date, next.done, id, req.user.id);
+    res.json(toJson(findById.get(id, req.user.id)));
   });
 
   router.delete('/:id', (req, res) => {
     const id = parseId(req.params.id);
-    const { changes } = id ? db.prepare('DELETE FROM todos WHERE id = ?').run(id) : { changes: 0 };
+    const { changes } = id
+      ? db.prepare('DELETE FROM todos WHERE id = ? AND user_id = ?').run(id, req.user.id)
+      : { changes: 0 };
     if (!changes) return res.status(404).json({ error: 'Kegiatan tidak ditemukan.' });
     res.status(204).end();
   });

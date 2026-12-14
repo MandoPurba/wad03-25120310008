@@ -8,8 +8,10 @@ import {
   validateCredentials,
   verifyPassword,
 } from '../auth.js';
+import { createLimiter, tooManyRequests } from '../rateLimit.js';
 
 const SQLITE_CONSTRAINT_UNIQUE = 2067;
+const FIFTEEN_MINUTES = 15 * 60 * 1000;
 
 export function authRouter(db) {
   const router = Router();
@@ -17,6 +19,13 @@ export function authRouter(db) {
 
   const findByUsername = db.prepare('SELECT * FROM users WHERE username = ?');
   const findById = db.prepare('SELECT * FROM users WHERE id = ?');
+
+  // Sandi salah dihitung per (IP, nama pengguna): 5 kali per 15 menit.
+  // Kuncinya menyertakan IP supaya orang dari alamat lain tidak bisa sengaja
+  // mengunci akun korban. Batas per IP saja (50 kali) menahan penyerang yang
+  // mencoba satu sandi umum ke banyak akun (password spraying).
+  const failedPerAccount = createLimiter({ limit: 5, windowMs: FIFTEEN_MINUTES });
+  const failedPerIp = createLimiter({ limit: 50, windowMs: FIFTEEN_MINUTES });
 
   // Daftar. Peran selalu 'pengguna'; isian `role` dari klien diabaikan.
   router.post('/register', async (req, res) => {
@@ -49,11 +58,20 @@ export function authRouter(db) {
     if (typeof username !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ error: 'username dan password wajib diisi.' });
     }
+    // Diperiksa sebelum bcrypt, dan berlaku sama untuk akun yang ada maupun
+    // tidak ada, jadi 429 tidak membocorkan apakah sebuah akun terdaftar.
+    const accountKey = `${req.ip}|${username.toLowerCase()}`;
+    const wait = Math.max(failedPerAccount.retryAfter(accountKey), failedPerIp.retryAfter(req.ip));
+    if (wait) return tooManyRequests(res, wait, 'masuk');
+
     const user = findByUsername.get(username);
     const ok = await verifyPassword(password, user?.password_hash);
     if (!user || !ok) {
+      failedPerAccount.hit(accountKey);
+      failedPerIp.hit(req.ip);
       return res.status(401).json({ error: 'Nama pengguna atau kata sandi salah.' });
     }
+    failedPerAccount.reset(accountKey);
     const { token, expiresAt } = createSession(db, user.id);
     res.json({ token, tokenType: 'Bearer', expiresAt, user: userToJson(user) });
   });

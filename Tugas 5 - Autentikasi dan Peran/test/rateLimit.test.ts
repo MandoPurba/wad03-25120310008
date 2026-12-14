@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createLimiter } from '../src/rateLimit.js';
+import { createLimiter } from '../src/rateLimit.ts';
 
 test('pembatas: tertahan setelah batas, lepas lagi setelah jendela berakhir', () => {
   const limiter = createLimiter({ limit: 3, windowMs: 60_000 });

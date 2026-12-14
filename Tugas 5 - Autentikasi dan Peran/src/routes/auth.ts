@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { DatabaseSync } from 'node:sqlite';
 import {
   createSession,
   deleteSession,
@@ -7,19 +8,22 @@ import {
   userToJson,
   validateCredentials,
   verifyPassword,
-} from '../auth.js';
-import { createLimiter, tooManyRequests } from '../rateLimit.js';
+} from '../auth.ts';
+import { createLimiter, tooManyRequests } from '../rateLimit.ts';
+import type { UserRow } from '../types.ts';
 
 const SQLITE_CONSTRAINT_UNIQUE = 2067;
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const ONE_HOUR = 60 * 60 * 1000;
 
-export function authRouter(db) {
+export function authRouter(db: DatabaseSync): Router {
   const router = Router();
   const auth = requireAuth(db);
 
-  const findByUsername = db.prepare('SELECT * FROM users WHERE username = ?');
-  const findById = db.prepare('SELECT * FROM users WHERE id = ?');
+  const findByUsername = (username: string) =>
+    db.prepare('SELECT * FROM users WHERE username = ?').get(username) as UserRow | undefined;
+  const findById = (id: number | bigint) =>
+    db.prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow | undefined;
 
   // Sandi salah dihitung per (IP, nama pengguna): 5 kali per 15 menit.
   // Kuncinya menyertakan IP supaya orang dari alamat lain tidak bisa sengaja
@@ -36,50 +40,52 @@ export function authRouter(db) {
 
   // Daftar. Peran selalu 'pengguna'; isian `role` dari klien diabaikan.
   router.post('/register', async (req, res) => {
-    const wait = registerPerIp.retryAfter(req.ip);
+    const ip = req.ip ?? '';
+    const wait = registerPerIp.retryAfter(ip);
     if (wait) return tooManyRequests(res, wait, 'mendaftar');
-    registerPerIp.hit(req.ip);
+    registerPerIp.hit(ip);
 
     const { value, errors } = validateCredentials(req.body ?? {});
     if (Object.keys(errors).length) {
       return res.status(400).json({ error: 'Data tidak valid.', details: errors });
     }
-    if (findByUsername.get(value.username)) {
+    if (findByUsername(value.username)) {
       return res.status(409).json({ error: 'Nama pengguna sudah dipakai.' });
     }
     const passwordHash = await hashPassword(value.password);
-    let lastInsertRowid;
+    let lastInsertRowid: number | bigint;
     try {
       ({ lastInsertRowid } = db
         .prepare("INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'pengguna')")
         .run(value.username, passwordHash));
     } catch (err) {
       // Dua pendaftaran bersamaan dengan nama yang sama lolos pemeriksaan di atas.
-      if (err.errcode === SQLITE_CONSTRAINT_UNIQUE) {
+      if ((err as { errcode?: number }).errcode === SQLITE_CONSTRAINT_UNIQUE) {
         return res.status(409).json({ error: 'Nama pengguna sudah dipakai.' });
       }
       throw err;
     }
-    res.status(201).json(userToJson(findById.get(lastInsertRowid)));
+    res.status(201).json(userToJson(findById(lastInsertRowid)!));
   });
 
   // Masuk. Pesan galat sama untuk nama salah maupun sandi salah.
   router.post('/login', async (req, res) => {
-    const { username, password } = req.body ?? {};
+    const { username, password } = (req.body ?? {}) as Record<string, unknown>;
     if (typeof username !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ error: 'username dan password wajib diisi.' });
     }
     // Diperiksa sebelum bcrypt, dan berlaku sama untuk akun yang ada maupun
     // tidak ada, jadi 429 tidak membocorkan apakah sebuah akun terdaftar.
-    const accountKey = `${req.ip}|${username.toLowerCase()}`;
-    const wait = Math.max(failedPerAccount.retryAfter(accountKey), failedPerIp.retryAfter(req.ip));
+    const ip = req.ip ?? '';
+    const accountKey = `${ip}|${username.toLowerCase()}`;
+    const wait = Math.max(failedPerAccount.retryAfter(accountKey), failedPerIp.retryAfter(ip));
     if (wait) return tooManyRequests(res, wait, 'masuk');
 
-    const user = findByUsername.get(username);
+    const user = findByUsername(username);
     const ok = await verifyPassword(password, user?.password_hash);
     if (!user || !ok) {
       failedPerAccount.hit(accountKey);
-      failedPerIp.hit(req.ip);
+      failedPerIp.hit(ip);
       return res.status(401).json({ error: 'Nama pengguna atau kata sandi salah.' });
     }
     failedPerAccount.reset(accountKey);
@@ -89,12 +95,12 @@ export function authRouter(db) {
 
   // Keluar: token yang dipakai langsung dihapus dari server.
   router.post('/logout', auth, (req, res) => {
-    deleteSession(db, req.token);
+    deleteSession(db, req.token!);
     res.status(204).end();
   });
 
   router.get('/me', auth, (req, res) => {
-    res.json(userToJson(req.user));
+    res.json(userToJson(req.user!));
   });
 
   return router;

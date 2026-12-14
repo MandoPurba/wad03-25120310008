@@ -1,37 +1,23 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { openDatabase } from '../src/db.js';
-import { createApp } from '../src/app.js';
-import { ensureAdmin } from '../src/auth.js';
+import { openDatabase } from '../src/db.ts';
+import { ensureAdmin } from '../src/auth.ts';
+import type { DatabaseSync } from 'node:sqlite';
+import { client, listen } from './helpers.ts';
 
-let server;
-let base;
-let db;
+let db: DatabaseSync;
+let app: Awaited<ReturnType<typeof listen>>;
+let call: ReturnType<typeof client>['call'];
+let login: ReturnType<typeof client>['login'];
 
 before(async () => {
   db = openDatabase(':memory:');
   await ensureAdmin(db, 'admin', 'sandi-admin-123');
-  server = createApp(db).listen(0);
-  await new Promise((resolve) => server.once('listening', resolve));
-  base = `http://127.0.0.1:${server.address().port}`;
+  app = await listen(db);
+  ({ call, login } = client(app.base));
 });
 
-after(() => server.close());
-
-async function call(method, path, { body, token } = {}) {
-  const headers = {};
-  if (body !== undefined) headers['content-type'] = 'application/json';
-  if (token) headers.authorization = `Bearer ${token}`;
-  const res = await fetch(base + path, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await res.text();
-  return { status: res.status, body: text ? JSON.parse(text) : null };
-}
-
-const login = (username, password) => call('POST', '/api/auth/login', { body: { username, password } });
+after(() => app.close());
 
 test('daftar membuat akun berperan pengguna dan menyimpan sandi sebagai hash bcrypt', async () => {
   const res = await call('POST', '/api/auth/register', {
@@ -42,7 +28,9 @@ test('daftar membuat akun berperan pengguna dan menyimpan sandi sebagai hash bcr
   assert.equal(res.body.role, 'pengguna');
   assert.equal('password_hash' in res.body, false);
 
-  const row = db.prepare('SELECT password_hash FROM users WHERE username = ?').get('budi');
+  const row = db.prepare('SELECT password_hash FROM users WHERE username = ?').get('budi') as {
+    password_hash: string;
+  };
   assert.match(row.password_hash, /^\$2[aby]\$12\$/);
   assert.notEqual(row.password_hash, 'rahasia-budi');
 });
@@ -88,8 +76,8 @@ test('endpoint admin: 401 tanpa token, 403 untuk pengguna, 200 untuk admin', asy
   assert.equal(admin.body.user.role, 'admin');
   const list = await call('GET', '/api/admin/users', { token: admin.body.token });
   assert.equal(list.status, 200);
-  assert.deepEqual(list.body.map((u) => u.username).sort(), ['admin', 'budi']);
-  assert.ok(list.body.every((u) => !('password_hash' in u)));
+  assert.deepEqual(list.body.map((u: { username: string }) => u.username).sort(), ['admin', 'budi']);
+  assert.ok(list.body.every((u: object) => !('password_hash' in u)));
 });
 
 test('token kedaluwarsa ditolak', async () => {

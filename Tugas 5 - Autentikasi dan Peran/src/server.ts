@@ -1,6 +1,6 @@
-import { openDatabase } from './db.js';
-import { createApp } from './app.js';
-import { adminPasswordProblem, ensureAdmin, validateCredentials } from './auth.js';
+import { openDatabase } from './db.ts';
+import { createApp } from './app.ts';
+import { adminPasswordProblem, ensureAdmin, validateCredentials } from './auth.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const DB_PATH = process.env.DB_PATH || 'data/kegiatan.db';
@@ -23,7 +23,7 @@ if (ADMIN_USERNAME && ADMIN_PASSWORD) {
   try {
     await ensureAdmin(db, ADMIN_USERNAME, ADMIN_PASSWORD);
   } catch (err) {
-    console.error(err.message);
+    console.error((err as Error).message);
     process.exit(1);
   }
 } else {

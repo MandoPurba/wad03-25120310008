@@ -1,7 +1,10 @@
 import bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import type { FieldErrors, PublicUser, Role, UserRow } from './types.ts';
 
-export const ROLES = ['admin', 'pengguna'];
+export const ROLES: readonly Role[] = ['admin', 'pengguna'];
 
 /** Faktor biaya bcrypt. 12 cukup lambat untuk menahan tebakan massal. */
 export const BCRYPT_ROUNDS = 12;
@@ -13,7 +16,7 @@ export const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 // masuk tidak membocorkan apakah sebuah akun terdaftar.
 const DUMMY_HASH = bcrypt.hashSync('kata-sandi-pengganti', BCRYPT_ROUNDS);
 
-export function hashPassword(password) {
+export function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, BCRYPT_ROUNDS);
 }
 
@@ -26,7 +29,7 @@ export const BCRYPT_MAX_BYTES = 72;
  * itu langsung dianggap salah. Bcrypt tetap dijalankan pada hash pengganti
  * supaya waktu responsnya sama dengan sandi salah biasa.
  */
-export async function verifyPassword(password, hash) {
+export async function verifyPassword(password: string, hash?: string | null): Promise<boolean> {
   if (Buffer.byteLength(password, 'utf8') > BCRYPT_MAX_BYTES) {
     await bcrypt.compare(password, DUMMY_HASH);
     return false;
@@ -42,12 +45,15 @@ const USERNAME_RE = /^[A-Za-z0-9_.-]{3,30}$/;
  * jadi lebih jujur ditolak daripada dipotong.
  * Mengembalikan { value, errors }.
  */
-export function validateCredentials(body) {
-  const errors = {};
+export function validateCredentials(body: unknown): {
+  value: { username: string; password: string };
+  errors: FieldErrors;
+} {
+  const errors: FieldErrors = {};
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
-    return { value: {}, errors: { body: 'Body harus berupa objek JSON.' } };
+    return { value: { username: '', password: '' }, errors: { body: 'Body harus berupa objek JSON.' } };
   }
-  const { username, password } = body;
+  const { username, password } = body as Record<string, unknown>;
   if (typeof username !== 'string' || !USERNAME_RE.test(username)) {
     errors.username = 'Nama pengguna 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.';
   }
@@ -58,7 +64,7 @@ export function validateCredentials(body) {
   ) {
     errors.password = 'Kata sandi minimal 8 karakter dan maksimal 72 byte.';
   }
-  return { value: { username, password }, errors };
+  return { value: { username: String(username), password: String(password) }, errors };
 }
 
 // Sandi contoh yang pernah tertulis di .env.example. Siapa pun yang membaca
@@ -70,7 +76,7 @@ export const ADMIN_PASSWORD_MIN = 12;
  * Syarat tambahan untuk sandi admin dari variabel lingkungan.
  * Mengembalikan alasan penolakan, atau null bila sandi diterima.
  */
-export function adminPasswordProblem(password) {
+export function adminPasswordProblem(password: string): string | null {
   if (KNOWN_PLACEHOLDERS.has(password)) {
     return 'masih memakai nilai contoh dari .env.example.';
   }
@@ -80,12 +86,12 @@ export function adminPasswordProblem(password) {
   return null;
 }
 
-function hashToken(token) {
+function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
 /** Baris pengguna -> objek JSON. Hash kata sandi tidak pernah ikut dikirim. */
-export function userToJson(row) {
+export function userToJson(row: UserRow): PublicUser {
   return { id: row.id, username: row.username, role: row.role, createdAt: row.created_at };
 }
 
@@ -93,7 +99,7 @@ export function userToJson(row) {
  * Membuat sesi baru dan mengembalikan token mentahnya. Token mentah hanya
  * diberikan sekali ke klien; basis data menyimpan hash-nya saja.
  */
-export function createSession(db, userId) {
+export function createSession(db: DatabaseSync, userId: number): { token: string; expiresAt: string } {
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
   db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(new Date().toISOString());
@@ -105,33 +111,36 @@ export function createSession(db, userId) {
   return { token, expiresAt };
 }
 
-export function deleteSession(db, token) {
+export function deleteSession(db: DatabaseSync, token: string): void {
   db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
 }
 
-function bearerToken(req) {
+function bearerToken(req: Request): string | null {
   const match = /^Bearer\s+(\S+)$/i.exec(req.get('authorization') ?? '');
-  return match ? match[1] : null;
+  return match?.[1] ?? null;
 }
 
 /**
  * Middleware: mewajibkan header `Authorization: Bearer <token>` yang sah dan
  * belum kedaluwarsa. Mengisi `req.user` dan `req.token`.
  */
-export function requireAuth(db) {
+export function requireAuth(db: DatabaseSync): RequestHandler {
   const findSession = db.prepare(
     `SELECT users.* FROM sessions
      JOIN users ON users.id = sessions.user_id
      WHERE sessions.token_hash = ? AND sessions.expires_at > ?`,
   );
-  return (req, res, next) => {
+  return (req: Request, res: Response, next: NextFunction) => {
     const token = bearerToken(req);
-    const user = token && findSession.get(hashToken(token), new Date().toISOString());
-    if (!user) {
-      return res
+    const user = token
+      ? (findSession.get(hashToken(token), new Date().toISOString()) as UserRow | undefined)
+      : undefined;
+    if (!token || !user) {
+      res
         .status(401)
         .set('WWW-Authenticate', 'Bearer')
         .json({ error: 'Belum masuk atau sesi sudah tidak berlaku.' });
+      return;
     }
     req.user = user;
     req.token = token;
@@ -140,10 +149,11 @@ export function requireAuth(db) {
 }
 
 /** Middleware: dipasang setelah requireAuth; menolak peran selain yang diizinkan. */
-export function requireRole(...roles) {
+export function requireRole(...roles: Role[]): RequestHandler {
   return (req, res, next) => {
-    if (!roles.includes(req.user?.role)) {
-      return res.status(403).json({ error: 'Anda tidak memiliki akses ke sumber ini.' });
+    if (!req.user || !roles.includes(req.user.role)) {
+      res.status(403).json({ error: 'Anda tidak memiliki akses ke sumber ini.' });
+      return;
     }
     next();
   };
@@ -159,8 +169,10 @@ export function requireRole(...roles) {
  * pemilik sandi akun itu. Server menolak menyala dan operator harus memilih
  * nama lain atau menangani akun itu secara manual.
  */
-export async function ensureAdmin(db, username, password) {
-  const existing = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
+export async function ensureAdmin(db: DatabaseSync, username: string, password: string): Promise<void> {
+  const existing = db.prepare('SELECT * FROM users WHERE username = ?').get(username) as
+    | UserRow
+    | undefined;
   if (existing) {
     if (existing.role !== 'admin') {
       throw new Error(

@@ -41,7 +41,7 @@ const SCHEMA = `
  * user_id. Kolomnya ditambahkan; baris lama bernilai NULL sehingga tidak
  * terlihat oleh pengguna mana pun (lebih aman daripada diberikan ke seseorang).
  */
-function migrate(db) {
+function migrate(db: DatabaseSync): void {
   const columns = db.prepare('PRAGMA table_info(todos)').all().map((c) => c.name);
   if (!columns.includes('user_id')) {
     db.exec('ALTER TABLE todos ADD COLUMN user_id INTEGER REFERENCES users (id) ON DELETE CASCADE');
@@ -53,7 +53,7 @@ function migrate(db) {
  * Membuka basis data SQLite dan memastikan skemanya ada.
  * `':memory:'` dipakai oleh pengujian supaya setiap uji mulai dari kosong.
  */
-export function openDatabase(path) {
+export function openDatabase(path: string): DatabaseSync {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   db.exec('PRAGMA foreign_keys = ON;');

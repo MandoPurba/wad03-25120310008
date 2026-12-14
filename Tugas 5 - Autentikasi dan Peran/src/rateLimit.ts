@@ -1,3 +1,11 @@
+import type { Response } from 'express';
+
+export interface Limiter {
+  retryAfter(key: string, now?: number): number;
+  hit(key: string, now?: number): void;
+  reset(key: string): void;
+}
+
 /**
  * Pembatas sederhana dengan jendela tetap, disimpan di memori proses.
  *
@@ -5,17 +13,17 @@
  * dan tidak dibagi antarproses. Untuk satu proses Node (tugas ini) cukup;
  * untuk beberapa instans, simpan hitungannya di Redis atau basis data.
  */
-export function createLimiter({ limit, windowMs }) {
-  const hits = new Map(); // key -> { count, resetAt }
+export function createLimiter({ limit, windowMs }: { limit: number; windowMs: number }): Limiter {
+  const hits = new Map<string, { count: number; resetAt: number }>();
 
-  function current(key, now) {
+  function current(key: string, now: number) {
     const entry = hits.get(key);
     if (!entry || entry.resetAt <= now) return null;
     return entry;
   }
 
   // Membuang entri kedaluwarsa supaya Map tidak tumbuh tanpa batas.
-  function prune(now) {
+  function prune(now: number) {
     for (const [key, entry] of hits) if (entry.resetAt <= now) hits.delete(key);
   }
 
@@ -38,7 +46,7 @@ export function createLimiter({ limit, windowMs }) {
 }
 
 /** Mengirim 429 dengan header Retry-After (detik) dan pesan dalam menit. */
-export function tooManyRequests(res, seconds, what) {
+export function tooManyRequests(res: Response, seconds: number, what: string): Response {
   const minutes = Math.max(1, Math.ceil(seconds / 60));
   return res
     .status(429)

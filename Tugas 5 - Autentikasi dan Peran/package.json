@@ -7,13 +7,19 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node --env-file-if-exists=.env src/server.js",
-    "dev": "node --env-file-if-exists=.env --watch src/server.js",
-    "test": "node --test",
-    "bukti": "node bukti/jalankan-koleksi.mjs"
+    "start": "node --env-file-if-exists=.env src/server.ts",
+    "dev": "node --env-file-if-exists=.env --watch src/server.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc",
+    "bukti": "node bukti/jalankan-koleksi.ts"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",
     "express": "5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2"
   }
 }

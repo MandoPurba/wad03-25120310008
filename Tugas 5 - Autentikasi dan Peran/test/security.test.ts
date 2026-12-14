@@ -1,76 +1,39 @@
 // Uji regresi untuk setiap kelemahan yang ditemukan saat mengaudit versi awal
 // dari AI (commit b82e641). Setiap uji menyatakan perilaku yang BENAR, jadi
 // pada versi awal uji-uji ini gagal, dan setelah perbaikan semuanya lulus.
-import { test as baseTest, describe } from 'node:test';
+import { test as baseTest, describe, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { createServer } from 'node:net';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openDatabase } from '../src/db.js';
-import { createApp } from '../src/app.js';
-import { ensureAdmin, verifyPassword } from '../src/auth.js';
+import { openDatabase } from '../src/db.ts';
+import { ensureAdmin, verifyPassword } from '../src/auth.ts';
+import type { UserRow } from '../src/types.ts';
+import { freePort, startApp } from './helpers.ts';
 
-const test = (name, fn) => baseTest(name, { timeout: 30_000 }, fn);
+const test = (name: string, fn: (t: TestContext) => Promise<void>) =>
+  baseTest(name, { timeout: 30_000 }, fn);
 
-async function startApp(t, setup) {
-  const db = openDatabase(':memory:');
-  if (setup) await setup(db);
-  const server = createApp(db).listen(0);
-  await new Promise((resolve) => server.once('listening', resolve));
-  const base = `http://127.0.0.1:${server.address().port}`;
-  async function call(method, path, { body, token } = {}) {
-    const headers = {};
-    if (body !== undefined) headers['content-type'] = 'application/json';
-    if (token) headers.authorization = `Bearer ${token}`;
-    const res = await fetch(base + path, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const text = await res.text();
-    return { status: res.status, headers: res.headers, body: text ? JSON.parse(text) : null };
-  }
-  const register = (username, password) =>
-    call('POST', '/api/auth/register', { body: { username, password } });
-  const login = (username, password) =>
-    call('POST', '/api/auth/login', { body: { username, password } });
-  // Ditutup lewat t.after supaya server tetap ditutup walau assertion gagal.
-  t.after(() => {
-    server.closeAllConnections();
-    server.close();
-  });
-  return { db, call, register, login };
-}
+type RunResult = { code: number | 'listening' | 'timeout' | null; output: string };
 
-/** Meminta port kosong ke OS. PORT=0 tidak bisa dipakai karena server membacanya sebagai 3000. */
-function freePort() {
-  return new Promise((resolve) => {
-    const srv = createServer().listen(0, () => {
-      const { port } = srv.address();
-      srv.close(() => resolve(port));
-    });
-  });
-}
-
-/** Menjalankan `node src/server.js` dengan env tertentu; selesai saat proses keluar atau sudah mendengarkan. */
-async function runServer(env) {
+/** Menjalankan `node src/server.ts` dengan env tertentu; selesai saat proses keluar atau sudah mendengarkan. */
+async function runServer(env: Record<string, string>): Promise<RunResult> {
   const dir = mkdtempSync(join(tmpdir(), 'tugas5-'));
   const port = String(await freePort());
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, ['src/server.js'], {
+    const child = spawn(process.execPath, ['src/server.ts'], {
       env: { PATH: process.env.PATH, PORT: port, DB_PATH: join(dir, 'uji.db'), ...env },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
-    const finish = (code) => {
+    const finish = (code: RunResult['code']) => {
       clearTimeout(timer);
       child.kill();
       rmSync(dir, { recursive: true, force: true });
       resolve({ code, output });
     };
-    const onData = (chunk) => {
+    const onData = (chunk: Buffer) => {
       output += chunk;
       if (output.includes('API berjalan')) finish('listening');
     };
@@ -99,7 +62,9 @@ describe('K2 — ADMIN_PASSWORD yang diganti harus berlaku', () => {
     assert.equal(old.status, 200);
 
     await ensureAdmin(app.db, 'admin', 'sandi-baru-rotasi');
-    const hash = app.db.prepare("SELECT password_hash FROM users WHERE username = 'admin'").get().password_hash;
+    const { password_hash: hash } = app.db
+      .prepare("SELECT password_hash FROM users WHERE username = 'admin'")
+      .get() as Pick<UserRow, 'password_hash'>;
     assert.equal(await verifyPassword('sandi-lama-bocor', hash), false);
     assert.equal(await verifyPassword('sandi-baru-rotasi', hash), true);
     assert.equal((await app.call('GET', '/api/auth/me', { token: old.body.token })).status, 401);
@@ -180,7 +145,7 @@ describe('K5 — percobaan masuk dibatasi', () => {
 describe('K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal', () => {
   test('lebih dari 10 percobaan daftar per jam dari satu alamat: 429', async (t) => {
     const app = await startApp(t);
-    const statuses = [];
+    const statuses: number[] = [];
     for (let i = 0; i < 11; i++) statuses.push((await app.register(`calon${i}`, 'x')).status);
     assert.deepEqual(statuses.slice(0, 10), Array(10).fill(400));
     assert.equal(statuses[10], 429);

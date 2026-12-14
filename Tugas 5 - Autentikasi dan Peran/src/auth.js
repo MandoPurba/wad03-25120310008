@@ -17,7 +17,20 @@ export function hashPassword(password) {
   return bcrypt.hash(password, BCRYPT_ROUNDS);
 }
 
-export function verifyPassword(password, hash) {
+/** Batas bcrypt: byte setelah ke-72 diabaikan diam-diam oleh algoritmanya. */
+export const BCRYPT_MAX_BYTES = 72;
+
+/**
+ * Sandi lebih dari 72 byte tidak mungkin terdaftar (ditolak saat daftar),
+ * tetapi bcrypt akan memotongnya lalu menganggapnya cocok. Jadi sandi seperti
+ * itu langsung dianggap salah. Bcrypt tetap dijalankan pada hash pengganti
+ * supaya waktu responsnya sama dengan sandi salah biasa.
+ */
+export async function verifyPassword(password, hash) {
+  if (Buffer.byteLength(password, 'utf8') > BCRYPT_MAX_BYTES) {
+    await bcrypt.compare(password, DUMMY_HASH);
+    return false;
+  }
   return bcrypt.compare(password, hash ?? DUMMY_HASH);
 }
 
@@ -41,7 +54,7 @@ export function validateCredentials(body) {
   if (
     typeof password !== 'string' ||
     password.length < 8 ||
-    Buffer.byteLength(password, 'utf8') > 72
+    Buffer.byteLength(password, 'utf8') > BCRYPT_MAX_BYTES
   ) {
     errors.password = 'Kata sandi minimal 8 karakter dan maksimal 72 byte.';
   }

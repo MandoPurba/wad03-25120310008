@@ -1,0 +1,24 @@
+K1 nama "admin" didaftarkan penyerang sebelum server diberi ADMIN_*
+register penyerang 201
+login penyerang 200 admin | admin/users = 200
+login sandi asli admin 401
+
+K2 ADMIN_PASSWORD diganti (sandi lama bocor)
+sandi lama masih cocok: true | sandi baru cocok: false
+
+K4 /api/todos tanpa token
+POST 201
+GET 200 DELETE 204
+
+K5 menebak sandi berulang kali
+30 tebakan: [ 401 ] tebakan ke-31 benar: 200
+
+K6 /register vs /login untuk nama yang ada
+register nama ada: 409 Nama pengguna sudah dipakai. 1ms
+register nama baru: 201 220ms
+login median ms: ada 218 | tidak ada 218
+
+K7 sandi 72 byte + tambahan saat masuk
+login 72+15 byte: 200
+
+K3 sandi contoh .env.example lolos validasi: true

@@ -383,3 +383,122 @@ perubahan supaya hasil audit bisa diperiksa langsung di riwayat Git. Keputusan
 untuk memakai agen terpisah adalah keputusan saya. Tidak ada berkas `.env`
 atau rahasia lain di repositori. Sandi admin yang dipakai dalam pengujian
 dibuat acak setiap kali dijalankan dan tidak disimpan di mana pun.
+
+---
+
+# Tugas 5 — Pengembangan lanjutan (prompt 1–5)
+
+Setelah PDF pertama dibuat (`9729c06`), API dikembangkan lagi dengan lima
+prompt. Prompt-prompt itu ditulis di bawah ini apa adanya.
+
+## Entri 17 — Prompt 1: "ganti ke typescript"
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | "ganti ke typescript" |
+| **Hasil AI** | Semua berkas dipindah ke `.ts` dengan `git mv` supaya riwayatnya tetap tersambung. Node 26 menjalankan `.ts` langsung (*type stripping*), sehingga tidak ada langkah build; `tsc` dengan `strict`, `noUncheckedIndexedAccess`, dan `erasableSyntaxOnly` dipakai hanya untuk memeriksa tipe. Ditambah `src/types.ts` dan helper uji bersama `test/helpers.ts` (`2459dc1`). |
+| **Verifikasi** | `tsc` 0 galat, 18/18 uji, dan koleksi 31/31, sama seperti sebelum migrasi. |
+| **Perubahan** | Setelah migrasi, jumlah uji tiba-tiba menjadi **19**. Penyebabnya, `node --test` menjalankan semua berkas di folder `test/`, termasuk `helpers.ts`. Skrip `npm test` dibatasi ke `test/**/*.test.ts`. |
+
+## Entri 18 — Prompt 2: "tambahkan jwt"
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | "tambahkan jwt" |
+| **Hasil AI** | Token acak diganti JWT HS256 dengan pustaka `jose` (`7b0c9cc`). |
+| **Verifikasi** | 9 uji baru di `test/integration/jwt.test.ts` mencoba memalsukan token secara langsung: `alg: none`, kunci lain, klaim `role` yang diubah menjadi admin, token kedaluwarsa dengan tanda tangan sah, `jti` yang tidak tercatat, token setelah keluar, perubahan peran di basis data, dan server dengan `JWT_SECRET` yang lemah. Migrasi tabel `sessions` lama juga diuji. |
+| **Perubahan** | Lihat di bawah tabel. |
+
+Prompt ini pendek, tetapi menyentuh tiga butir daftar periksa sekaligus.
+Karena itu keputusannya dibuat dengan mengingat temuan audit:
+
+- **Rahasia di env:** tidak ada `JWT_SECRET` cadangan di kode, misalnya
+  `process.env.JWT_SECRET || 'secret'`. Pola ini sangat umum di contoh JWT, dan
+  itu sama saja dengan menaruh kunci di repositori. Server menolak menyala
+  kalau kunci kosong, kurang dari 32 karakter, atau berupa nilai contoh.
+- **Masa berlaku:** diubah dari 24 jam menjadi **1 jam**. Ini keputusan AI,
+  bukan permintaan. Alasannya, JWT adalah token pembawa yang isinya bisa dibaca
+  siapa pun, jadi masa berlakunya sebaiknya pendek.
+- **Keluar tetap bekerja:** JWT tidak bisa ditarik kembali. Kalau `jti` tidak
+  dicatat di server, keluar hanya menghapus token di sisi klien, dan
+  perbaikan K2 (rotasi sandi admin mencabut sesi) akan ikut rusak.
+- **Peran dari basis data:** klaim `role` di token tidak dipakai untuk
+  otorisasi. Uji membuktikan bahwa token yang klaim `role`-nya diubah
+  menjadi admin tetap ditolak.
+
+## Entri 19 — Prompt 3: middleware, otorisasi, dan data per pengguna
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | "buat midleware & authorizatinnya & enpoint yang di akses user menampilkan data user masing masing" |
+| **Hasil AI** | `src/middleware/auth.ts` berisi `authenticate` (401), `authorize(...roles)` (403), dan `authorizeSelfOrAdmin` (403). Endpoint baru `GET /api/users/me` (profil, ringkasan, dan kegiatan milik sendiri) serta `GET /api/users/:id` (pemilik atau admin) (`7e69375`). |
+| **Verifikasi** | 6 uji di `test/integration/users.test.ts`: budi dan cici masing-masing hanya melihat datanya sendiri, tidak ada sandi di respons, budi membuka id cici mendapat 403, admin boleh membuka siapa pun, dan admin mendapat 404 untuk id yang tidak ada. |
+| **Perubahan** | Lihat di bawah tabel. |
+
+Ada dua keputusan desain yang perlu dicatat:
+
+1. `/api/users/me` sama sekali tidak menerima id dari klien, karena yang
+   ditampilkan selalu `req.user`. Endpoint seperti ini tidak bisa diakali
+   dengan mengganti id.
+2. Pada `/api/users/:id`, pengguna biasa mendapat 403 **yang identik** untuk id
+   milik orang lain maupun id yang tidak ada. Keputusannya diambil dari URL
+   sebelum basis data dibaca. Kalau middleware lebih dulu mencari pengguna
+   lalu menjawab 404 atau 403, perbedaan itu bisa dipakai untuk menebak id
+   mana yang terdaftar (pola yang sama dengan K6).
+
+## Entri 20 — Prompt 4: "buatkan user 2 untuk testing di seeder"
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | "buatkan user 2 untuk testing di seeder" |
+| **Hasil AI** | `npm run seed` membuat akun budi dan cici (peran `pengguna`), masing-masing dengan beberapa kegiatan (`f5f4d43`). |
+| **Verifikasi** | 5 uji di `test/integration/seed.test.ts`: kedua akun bisa masuk dengan sandi yang dicetak, masing-masing hanya melihat kegiatannya sendiri, sandi tersimpan sebagai hash bcrypt, seeder bisa dijalankan ulang tanpa menggandakan data, akun yang sudah ada tidak diubah, dan seeder menolak `NODE_ENV=production`. |
+| **Perubahan** | Seeder sengaja **tidak** memakai sandi tetap seperti `budi123`, walaupun itu yang paling praktis untuk pengujian. Sandi yang tertulis di kode sama dengan K3: sandi yang diketahui semua orang. Sebagai gantinya, sandi diambil dari `SEED_PASSWORD` di `.env`, atau dibuat acak dan dicetak sekali di terminal. Akun yang sudah ada dilewati tanpa diubah perannya (pelajaran K1). |
+
+## Entri 21 — Prompt 5: "structure folder harus rapi agar lebih mudah untuk di baca"
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | "structure folder harus rapi agar lebih mudah untuk di baca" (dikirim saat prompt 4 masih dikerjakan) |
+| **Hasil AI** | Struktur berlapis dibuat: `config`, `db`, `middleware`, `routes`, `services`, `validators`, dan `utils`. Uji dibagi menjadi `unit`, `integration`, dan `security`, sedangkan bukti dibagi menjadi `postman`, `skrip`, dan `hasil`. Semua dipindah dengan `git mv` (`92c201e`). |
+| **Verifikasi** | `tsc` 0 galat, 38/38 uji, dan koleksi 38/38. Arah import diperiksa: tidak ada lapisan bawah yang meng-import lapisan di atasnya. Tidak ada rujukan ke nama berkas lama yang tersisa. |
+| **Perubahan** | Masalah utama sebelumnya: ada **tiga berkas bernama `auth.ts`** dengan isi berbeda, dan `src/auth.ts` mencampur bcrypt, validasi, sesi, serta pembuatan admin. Isi fungsi tidak diubah, hanya dipindah. Satu-satunya perubahan perilaku adalah `authenticate` kini dipasang sekali per prefiks di `app.ts`. |
+
+## Entri 22 — Kesalahan yang terulang
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | Tidak ada prompt terpisah. |
+| **Hasil AI** | Saat menyiapkan tangkapan layar versi akhir, AI kembali menulis baris yang tidak berasal dari program. |
+| **Verifikasi** | Ketahuan saat transkrip diperiksa ulang sebelum dirender. |
+| **Perubahan** | Dibuat ulang dari perintah yang benar-benar dijalankan. |
+
+Kesalahan yang sama dengan Entri 16 nomor 3 terjadi lagi:
+
+1. Baris "(tsc: 0 galat)" diketik dengan `echo`, padahal `tsc` tidak mencetak
+   apa pun kalau berhasil. Tangkapan layar sekarang menampilkan perintah
+   `npx tsc && echo "tsc: 0 galat"` apa adanya, sehingga baris itu memang hasil
+   dari perintah tersebut.
+2. Label `$ npm run seed` dipasang pada perintah yang sebenarnya adalah
+   `DB_PATH=<sementara> node src/db/seed.ts`. Labelnya diganti dengan perintah
+   yang benar-benar dijalankan.
+
+Dicatat di sini karena kesalahan ini terulang meskipun aturannya sudah ditulis
+di Entri 16. Ternyata menulis aturan saja tidak cukup; transkrip tetap harus
+diperiksa setiap kali sebelum dijadikan bukti.
+
+## Pernyataan penggunaan AI (pengembangan lanjutan)
+
+Kelima prompt di atas ditulis oleh saya, dan seluruh kode, uji, serta
+dokumentasinya dikerjakan dengan **Claude Code (Claude Opus 5.5, Anthropic)**.
+Setiap commit mencantumkan `Co-Authored-By: Claude Opus 5.5` dan menyertakan
+prompt aslinya di pesan commit. Keputusan yang diambil AI tanpa diminta
+(masa berlaku token 1 jam, sandi seeder yang tidak tertulis di kode, dan 403
+yang diputuskan sebelum basis data dibaca) dicatat di Entri 18–20 beserta
+alasannya.

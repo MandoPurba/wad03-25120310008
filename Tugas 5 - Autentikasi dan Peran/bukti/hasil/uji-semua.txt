@@ -1,44 +1,64 @@
 
 > tugas5-api-kegiatan@1.0.0 test
-> node --test
+> node --test "test/**/*.test.ts"
 
-✔ daftar membuat akun berperan pengguna dan menyimpan sandi sebagai hash bcrypt (457.518875ms)
-✔ daftar menolak nama yang sudah dipakai dan data tidak valid (4.542833ms)
-✔ masuk dengan sandi salah atau akun tidak ada ditolak dengan pesan yang sama (440.99725ms)
-✔ masuk, /me, keluar, lalu token lama tidak berlaku (219.138792ms)
-✔ endpoint admin: 401 tanpa token, 403 untuk pengguna, 200 untuk admin (438.961583ms)
-✔ token kedaluwarsa ditolak (218.073917ms)
-✔ pembatas: tertahan setelah batas, lepas lagi setelah jendela berakhir (0.315292ms)
-✔ pembatas: kunci berbeda dihitung terpisah, reset menghapus hitungan (0.081ms)
+✔ daftar membuat akun berperan pengguna dan menyimpan sandi sebagai hash bcrypt (511.594042ms)
+✔ daftar menolak nama yang sudah dipakai dan data tidak valid (5.585959ms)
+✔ masuk dengan sandi salah atau akun tidak ada ditolak dengan pesan yang sama (494.449208ms)
+✔ masuk, /me, keluar, lalu token lama tidak berlaku (268.411667ms)
+✔ endpoint admin: 401 tanpa token, 403 untuk pengguna, 200 untuk admin (484.16175ms)
+✔ token kedaluwarsa ditolak (234.890333ms)
+✔ masuk menghasilkan JWT HS256 dengan sub, jti, iss, aud, dan exp 1 jam (792.770625ms)
+✔ token "alg": "none" ditolak (741.060958ms)
+✔ token yang ditandatangani dengan kunci lain ditolak (711.092667ms)
+✔ isi token diubah (role: admin) -> tanda tangan tidak cocok -> 401 (682.31675ms)
+✔ JWT kedaluwarsa ditolak walaupun tanda tangannya sah (680.085208ms)
+✔ JWT sah tetapi jti tidak tercatat (tidak lewat /login) ditolak (673.707208ms)
+✔ keluar mencabut JWT walaupun belum kedaluwarsa (668.337375ms)
+✔ peran dibaca dari basis data, bukan dari klaim role di token (668.032541ms)
+✔ server menolak menyala tanpa JWT_SECRET, dengan kunci pendek, atau nilai contoh (995.496042ms)
+✔ seeder membuat 2 akun pengguna beserta kegiatannya, dan sandinya bisa dipakai masuk (1020.441709ms)
+✔ seeder bisa dijalankan ulang tanpa menggandakan atau mengubah akun (989.272625ms)
+✔ seeder tidak menyentuh akun yang sudah ada, termasuk perannya (677.730458ms)
+✔ SEED_PASSWORD yang terlalu pendek ditolak (1.410958ms)
+✔ npm run seed: menolak NODE_ENV=production, dan tidak ada sandi di kode (1326.465167ms)
+✔ /api/users/me tanpa token: 401 (1522.177083ms)
+✔ /api/users/me menampilkan data masing-masing pengguna saja (1404.771041ms)
+✔ /api/users/:id: pemilik sendiri 200, sama dengan /me (1367.188917ms)
+✔ /api/users/:id: pengguna lain 403, termasuk id yang tidak ada (1337.281541ms)
+✔ /api/users/:id: admin boleh melihat siapa pun, id tidak ada 404 (1490.187042ms)
+✔ peran pengguna tidak bisa membuka endpoint admin: 403 (1280.992166ms)
 ▶ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin
-  ✔ ensureAdmin menolak nama yang sudah dipakai akun biasa (459.288958ms)
-✔ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin (459.755ms)
+  ✔ ensureAdmin menolak nama yang sudah dipakai akun biasa (504.514542ms)
+✔ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin (504.974125ms)
 ▶ K2 — ADMIN_PASSWORD yang diganti harus berlaku
-  ✔ sandi lama tidak berlaku lagi dan sesi lama dicabut (1313.602ms)
-✔ K2 — ADMIN_PASSWORD yang diganti harus berlaku (1313.71475ms)
+  ✔ sandi lama tidak berlaku lagi dan sesi lama dicabut (1458.999917ms)
+✔ K2 — ADMIN_PASSWORD yang diganti harus berlaku (1459.220792ms)
 ▶ K3 — server menolak sandi admin contoh dari .env.example
-  ✔ ADMIN_PASSWORD contoh membuat server berhenti (267.99775ms)
-  ✔ sandi admin yang wajar tetap diterima (509.136458ms)
-✔ K3 — server menolak sandi admin contoh dari .env.example (777.318583ms)
+  ✔ ADMIN_PASSWORD contoh membuat server berhenti (333.492042ms)
+  ✔ sandi admin yang wajar tetap diterima (564.615625ms)
+✔ K3 — server menolak sandi admin contoh dari .env.example (898.339ms)
 ▶ K4 — /api/todos wajib masuk dan hanya milik sendiri
-  ✔ tanpa token: 401 untuk semua operasi (4.197084ms)
-  ✔ pengguna lain tidak bisa melihat, mengubah, atau menghapus (855.784166ms)
-✔ K4 — /api/todos wajib masuk dan hanya milik sendiri (860.1525ms)
+  ✔ tanpa token: 401 untuk semua operasi (3.730708ms)
+  ✔ pengguna lain tidak bisa melihat, mengubah, atau menghapus (905.602541ms)
+✔ K4 — /api/todos wajib masuk dan hanya milik sendiri (909.482625ms)
 ▶ K5 — percobaan masuk dibatasi
-  ✔ setelah 5 sandi salah: 429 + Retry-After, sandi benar pun ditahan (1278.041792ms)
-  ✔ akun lain dari alamat yang sama tidak ikut terkunci (1709.285958ms)
-✔ K5 — percobaan masuk dibatasi (2987.469292ms)
+  ✔ setelah 5 sandi salah: 429 + Retry-After, sandi benar pun ditahan (1339.317958ms)
+  ✔ akun lain dari alamat yang sama tidak ikut terkunci (1915.612708ms)
+✔ K5 — percobaan masuk dibatasi (3255.078791ms)
 ▶ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal
-  ✔ lebih dari 10 percobaan daftar per jam dari satu alamat: 429 (4.650542ms)
-✔ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal (4.706833ms)
+  ✔ lebih dari 10 percobaan daftar per jam dari satu alamat: 429 (6.619708ms)
+✔ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal (6.702958ms)
 ▶ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk
-  ✔ sandi benar + tambahan di belakangnya ditolak (641.417625ms)
-✔ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk (641.505291ms)
-ℹ tests 18
+  ✔ sandi benar + tambahan di belakangnya ditolak (651.364417ms)
+✔ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk (651.446708ms)
+✔ pembatas: tertahan setelah batas, lepas lagi setelah jendela berakhir (0.761709ms)
+✔ pembatas: kunci berbeda dihitung terpisah, reset menghapus hitungan (0.127917ms)
+ℹ tests 38
 ℹ suites 7
-ℹ pass 18
+ℹ pass 38
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 7342.710917
+ℹ duration_ms 8840.888459

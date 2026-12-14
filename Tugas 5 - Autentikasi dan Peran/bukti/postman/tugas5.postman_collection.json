@@ -32,6 +32,14 @@
     {
       "key": "todoId",
       "value": ""
+    },
+    {
+      "key": "budiId",
+      "value": ""
+    },
+    {
+      "key": "ciciId",
+      "value": ""
     }
   ],
   "item": [
@@ -78,7 +86,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.test('role = pengguna', () => pm.expect(pm.response.json().role).to.eql('pengguna'));"
+                  "pm.test('role = pengguna', () => pm.expect(pm.response.json().role).to.eql('pengguna'));",
+                  "pm.collectionVariables.set('budiId', pm.response.json().id);"
                 ]
               }
             }
@@ -306,7 +315,7 @@
           }
         },
         {
-          "name": "Masuk budi -> token",
+          "name": "Masuk budi -> JWT",
           "event": [
             {
               "listen": "test",
@@ -314,6 +323,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('tokenType = Bearer', () => pm.expect(pm.response.json().tokenType).to.eql('Bearer'));",
                   "pm.collectionVariables.set('token', pm.response.json().token);"
                 ]
               }
@@ -612,7 +622,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));"
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('ciciId', pm.response.json().id);"
                 ]
               }
             }
@@ -941,7 +952,282 @@
       ]
     },
     {
-      "name": "5. Keluar",
+      "name": "5. Data per pengguna (/api/users)",
+      "item": [
+        {
+          "name": "Data sendiri tanpa token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Data budi (/me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('user.username = budi', () => pm.expect(pm.response.json().user.username).to.eql('budi'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Data cici (/me) -> berbeda dari budi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('user.username = cici', () => pm.expect(pm.response.json().user.username).to.eql('cici'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ciciToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Budi membuka id sendiri -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('user.username = budi', () => pm.expect(pm.response.json().user.username).to.eql('budi'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{budiId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{budiId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Budi membuka id cici -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{ciciId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{ciciId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Budi membuka id yang tidak ada -> 403 (sama)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/9999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "9999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin membuka id cici -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('user.username = cici', () => pm.expect(pm.response.json().user.username).to.eql('cici'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{ciciId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{ciciId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Keluar",
       "item": [
         {
           "name": "Hapus kegiatan sendiri",
@@ -1063,7 +1349,7 @@
       ]
     },
     {
-      "name": "6. Pembatasan percobaan masuk",
+      "name": "7. Pembatasan percobaan masuk",
       "description": "Folder terakhir karena mengunci akun cici selama 15 menit.",
       "item": [
         {

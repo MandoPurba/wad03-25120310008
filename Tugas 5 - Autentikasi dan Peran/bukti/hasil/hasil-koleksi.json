@@ -32,7 +32,7 @@
       "id": 2,
       "username": "budi",
       "role": "pengguna",
-      "createdAt": "2026-12-14T12:19:54.049Z"
+      "createdAt": "2026-12-14T12:49:24.502Z"
     },
     "checks": [
       {
@@ -132,7 +132,7 @@
   },
   {
     "folder": "2. Masuk dan sesi",
-    "name": "Masuk budi -> token",
+    "name": "Masuk budi -> JWT",
     "method": "POST",
     "path": "/api/auth/login",
     "auth": null,
@@ -140,19 +140,23 @@
     "status": 200,
     "headers": {},
     "response": {
-      "token": "0YjOvbqH…",
+      "token": "eyJhbGci…",
       "tokenType": "Bearer",
-      "expiresAt": "2026-12-15T12:19:54.752Z",
+      "expiresAt": "2026-12-14T13:49:25.000Z",
       "user": {
         "id": 2,
         "username": "budi",
         "role": "pengguna",
-        "createdAt": "2026-12-14T12:19:54.049Z"
+        "createdAt": "2026-12-14T12:49:24.502Z"
       }
     },
     "checks": [
       {
         "name": "status 200",
+        "ok": true
+      },
+      {
+        "name": "tokenType = Bearer",
         "ok": true
       }
     ],
@@ -171,7 +175,7 @@
       "id": 2,
       "username": "budi",
       "role": "pengguna",
-      "createdAt": "2026-12-14T12:19:54.049Z"
+      "createdAt": "2026-12-14T12:49:24.502Z"
     },
     "checks": [
       {
@@ -245,7 +249,7 @@
       "priority": "tinggi",
       "dueDate": "2026-12-20",
       "done": false,
-      "createdAt": "2026-12-14T12:19:54.757Z"
+      "createdAt": "2026-12-14T12:49:25.120Z"
     },
     "checks": [
       {
@@ -272,7 +276,7 @@
         "priority": "tinggi",
         "dueDate": "2026-12-20",
         "done": false,
-        "createdAt": "2026-12-14T12:19:54.757Z"
+        "createdAt": "2026-12-14T12:49:25.120Z"
       }
     ],
     "checks": [
@@ -299,7 +303,7 @@
       "priority": "tinggi",
       "dueDate": "2026-12-20",
       "done": true,
-      "createdAt": "2026-12-14T12:19:54.757Z"
+      "createdAt": "2026-12-14T12:49:25.120Z"
     },
     "checks": [
       {
@@ -322,7 +326,7 @@
       "id": 3,
       "username": "cici",
       "role": "pengguna",
-      "createdAt": "2026-12-14T12:19:54.997Z"
+      "createdAt": "2026-12-14T12:49:25.327Z"
     },
     "checks": [
       {
@@ -342,14 +346,14 @@
     "status": 200,
     "headers": {},
     "response": {
-      "token": "z9UF1QSf…",
+      "token": "eyJhbGci…",
       "tokenType": "Bearer",
-      "expiresAt": "2026-12-15T12:19:55.223Z",
+      "expiresAt": "2026-12-14T13:49:25.000Z",
       "user": {
         "id": 3,
         "username": "cici",
         "role": "pengguna",
-        "createdAt": "2026-12-14T12:19:54.997Z"
+        "createdAt": "2026-12-14T12:49:25.327Z"
       }
     },
     "checks": [
@@ -452,14 +456,14 @@
     "status": 200,
     "headers": {},
     "response": {
-      "token": "8NGVMlGH…",
+      "token": "eyJhbGci…",
       "tokenType": "Bearer",
-      "expiresAt": "2026-12-15T12:19:55.450Z",
+      "expiresAt": "2026-12-14T13:49:25.000Z",
       "user": {
         "id": 1,
         "username": "admin",
         "role": "admin",
-        "createdAt": "2026-12-14T12:19:53.796Z"
+        "createdAt": "2026-12-14T12:49:24.277Z"
       }
     },
     "checks": [
@@ -488,19 +492,19 @@
         "id": 1,
         "username": "admin",
         "role": "admin",
-        "createdAt": "2026-12-14T12:19:53.796Z"
+        "createdAt": "2026-12-14T12:49:24.277Z"
       },
       {
         "id": 2,
         "username": "budi",
         "role": "pengguna",
-        "createdAt": "2026-12-14T12:19:54.049Z"
+        "createdAt": "2026-12-14T12:49:24.502Z"
       },
       {
         "id": 3,
         "username": "cici",
         "role": "pengguna",
-        "createdAt": "2026-12-14T12:19:54.997Z"
+        "createdAt": "2026-12-14T12:49:25.327Z"
       }
     ],
     "checks": [
@@ -512,7 +516,229 @@
     "ok": true
   },
   {
-    "folder": "5. Keluar",
+    "folder": "5. Data per pengguna (/api/users)",
+    "name": "Data sendiri tanpa token -> 401",
+    "method": "GET",
+    "path": "/api/users/me",
+    "auth": null,
+    "requestBody": null,
+    "status": 401,
+    "headers": {
+      "WWW-Authenticate": "Bearer"
+    },
+    "response": {
+      "error": "Belum masuk atau sesi sudah tidak berlaku."
+    },
+    "checks": [
+      {
+        "name": "status 401",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "5. Data per pengguna (/api/users)",
+    "name": "Data budi (/me)",
+    "method": "GET",
+    "path": "/api/users/me",
+    "auth": "{{token}}",
+    "requestBody": null,
+    "status": 200,
+    "headers": {},
+    "response": {
+      "user": {
+        "id": 2,
+        "username": "budi",
+        "role": "pengguna",
+        "createdAt": "2026-12-14T12:49:24.502Z"
+      },
+      "summary": {
+        "total": 1,
+        "done": 1,
+        "active": 0
+      },
+      "todos": [
+        {
+          "id": 1,
+          "title": "Kerjakan Tugas 5",
+          "description": "",
+          "priority": "tinggi",
+          "dueDate": "2026-12-20",
+          "done": true,
+          "createdAt": "2026-12-14T12:49:25.120Z"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "status 200",
+        "ok": true
+      },
+      {
+        "name": "user.username = budi",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "5. Data per pengguna (/api/users)",
+    "name": "Data cici (/me) -> berbeda dari budi",
+    "method": "GET",
+    "path": "/api/users/me",
+    "auth": "{{ciciToken}}",
+    "requestBody": null,
+    "status": 200,
+    "headers": {},
+    "response": {
+      "user": {
+        "id": 3,
+        "username": "cici",
+        "role": "pengguna",
+        "createdAt": "2026-12-14T12:49:25.327Z"
+      },
+      "summary": {
+        "total": 0,
+        "done": 0,
+        "active": 0
+      },
+      "todos": []
+    },
+    "checks": [
+      {
+        "name": "status 200",
+        "ok": true
+      },
+      {
+        "name": "user.username = cici",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "5. Data per pengguna (/api/users)",
+    "name": "Budi membuka id sendiri -> 200",
+    "method": "GET",
+    "path": "/api/users/{{budiId}}",
+    "auth": "{{token}}",
+    "requestBody": null,
+    "status": 200,
+    "headers": {},
+    "response": {
+      "user": {
+        "id": 2,
+        "username": "budi",
+        "role": "pengguna",
+        "createdAt": "2026-12-14T12:49:24.502Z"
+      },
+      "summary": {
+        "total": 1,
+        "done": 1,
+        "active": 0
+      },
+      "todos": [
+        {
+          "id": 1,
+          "title": "Kerjakan Tugas 5",
+          "description": "",
+          "priority": "tinggi",
+          "dueDate": "2026-12-20",
+          "done": true,
+          "createdAt": "2026-12-14T12:49:25.120Z"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "status 200",
+        "ok": true
+      },
+      {
+        "name": "user.username = budi",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "5. Data per pengguna (/api/users)",
+    "name": "Budi membuka id cici -> 403",
+    "method": "GET",
+    "path": "/api/users/{{ciciId}}",
+    "auth": "{{token}}",
+    "requestBody": null,
+    "status": 403,
+    "headers": {},
+    "response": {
+      "error": "Anda tidak memiliki akses ke sumber ini."
+    },
+    "checks": [
+      {
+        "name": "status 403",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "5. Data per pengguna (/api/users)",
+    "name": "Budi membuka id yang tidak ada -> 403 (sama)",
+    "method": "GET",
+    "path": "/api/users/9999",
+    "auth": "{{token}}",
+    "requestBody": null,
+    "status": 403,
+    "headers": {},
+    "response": {
+      "error": "Anda tidak memiliki akses ke sumber ini."
+    },
+    "checks": [
+      {
+        "name": "status 403",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "5. Data per pengguna (/api/users)",
+    "name": "Admin membuka id cici -> 200",
+    "method": "GET",
+    "path": "/api/users/{{ciciId}}",
+    "auth": "{{adminToken}}",
+    "requestBody": null,
+    "status": 200,
+    "headers": {},
+    "response": {
+      "user": {
+        "id": 3,
+        "username": "cici",
+        "role": "pengguna",
+        "createdAt": "2026-12-14T12:49:25.327Z"
+      },
+      "summary": {
+        "total": 0,
+        "done": 0,
+        "active": 0
+      },
+      "todos": []
+    },
+    "checks": [
+      {
+        "name": "status 200",
+        "ok": true
+      },
+      {
+        "name": "user.username = cici",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "6. Keluar",
     "name": "Hapus kegiatan sendiri",
     "method": "DELETE",
     "path": "/api/todos/{{todoId}}",
@@ -530,7 +756,7 @@
     "ok": true
   },
   {
-    "folder": "5. Keluar",
+    "folder": "6. Keluar",
     "name": "Keluar",
     "method": "POST",
     "path": "/api/auth/logout",
@@ -548,7 +774,7 @@
     "ok": true
   },
   {
-    "folder": "5. Keluar",
+    "folder": "6. Keluar",
     "name": "Token lama setelah keluar -> 401",
     "method": "GET",
     "path": "/api/auth/me",
@@ -570,7 +796,7 @@
     "ok": true
   },
   {
-    "folder": "6. Pembatasan percobaan masuk",
+    "folder": "7. Pembatasan percobaan masuk",
     "name": "Tebakan salah 1 -> 401",
     "method": "POST",
     "path": "/api/auth/login",
@@ -590,7 +816,7 @@
     "ok": true
   },
   {
-    "folder": "6. Pembatasan percobaan masuk",
+    "folder": "7. Pembatasan percobaan masuk",
     "name": "Tebakan salah 2 -> 401",
     "method": "POST",
     "path": "/api/auth/login",
@@ -610,7 +836,7 @@
     "ok": true
   },
   {
-    "folder": "6. Pembatasan percobaan masuk",
+    "folder": "7. Pembatasan percobaan masuk",
     "name": "Tebakan salah 3 -> 401",
     "method": "POST",
     "path": "/api/auth/login",
@@ -630,7 +856,7 @@
     "ok": true
   },
   {
-    "folder": "6. Pembatasan percobaan masuk",
+    "folder": "7. Pembatasan percobaan masuk",
     "name": "Tebakan salah 4 -> 401",
     "method": "POST",
     "path": "/api/auth/login",
@@ -650,7 +876,7 @@
     "ok": true
   },
   {
-    "folder": "6. Pembatasan percobaan masuk",
+    "folder": "7. Pembatasan percobaan masuk",
     "name": "Tebakan salah 5 -> 401",
     "method": "POST",
     "path": "/api/auth/login",
@@ -670,7 +896,7 @@
     "ok": true
   },
   {
-    "folder": "6. Pembatasan percobaan masuk",
+    "folder": "7. Pembatasan percobaan masuk",
     "name": "Tebakan ke-6 -> 429",
     "method": "POST",
     "path": "/api/auth/login",
@@ -692,7 +918,7 @@
     "ok": true
   },
   {
-    "folder": "6. Pembatasan percobaan masuk",
+    "folder": "7. Pembatasan percobaan masuk",
     "name": "Sandi benar pun ditahan -> 429",
     "method": "POST",
     "path": "/api/auth/login",

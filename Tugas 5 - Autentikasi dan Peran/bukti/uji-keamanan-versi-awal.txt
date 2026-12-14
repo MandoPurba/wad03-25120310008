@@ -1,0 +1,201 @@
+▶ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin
+  ✖ ensureAdmin menolak nama yang sudah dipakai akun biasa (252.19725ms)
+✖ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin (252.780541ms)
+▶ K2 — ADMIN_PASSWORD yang diganti harus berlaku
+  ✖ sandi lama tidak berlaku lagi dan sesi lama dicabut (643.216542ms)
+✖ K2 — ADMIN_PASSWORD yang diganti harus berlaku (643.405875ms)
+▶ K3 — server menolak sandi admin contoh dari .env.example
+  ✖ ADMIN_PASSWORD contoh membuat server berhenti (477.687167ms)
+  ✔ sandi admin yang wajar tetap diterima (481.904041ms)
+✖ K3 — server menolak sandi admin contoh dari .env.example (959.8085ms)
+▶ K4 — /api/todos wajib masuk dan hanya milik sendiri
+  ✖ tanpa token: 401 untuk semua operasi (2.593208ms)
+  ✖ pengguna lain tidak bisa melihat, mengubah, atau menghapus (832.0685ms)
+✖ K4 — /api/todos wajib masuk dan hanya milik sendiri (834.871416ms)
+▶ K5 — percobaan masuk dibatasi
+  ✖ setelah 5 sandi salah: 429 + Retry-After, sandi benar pun ditahan (1476.077125ms)
+  ✔ akun lain dari alamat yang sama tidak ikut terkunci (1847.301416ms)
+✖ K5 — percobaan masuk dibatasi (3323.505416ms)
+▶ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal
+  ✖ lebih dari 10 percobaan daftar per jam dari satu alamat: 429 (5.140125ms)
+✖ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal (5.224166ms)
+▶ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk
+  ✖ sandi benar + tambahan di belakangnya ditolak (410.276042ms)
+✖ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk (410.398333ms)
+ℹ tests 10
+ℹ suites 7
+ℹ pass 2
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6736.242
+
+✖ failing tests:
+
+test at test/security.test.js:15:28
+✖ ensureAdmin menolak nama yang sudah dipakai akun biasa (252.19725ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (test/security.test.js:88:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/security.test.js:15:28
+✖ sandi lama tidak berlaku lagi dan sesi lama dicabut (643.216542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (test/security.test.js:103:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/security.test.js:15:28
+✖ ADMIN_PASSWORD contoh membuat server berhenti (477.687167ms)
+  AssertionError [ERR_ASSERTION]: API berjalan di http://localhost:55295
+  
+  
+  'listening' !== 1
+  
+      at TestContext.<anonymous> (test/security.test.js:115:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'listening',
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/security.test.js:15:28
+✖ tanpa token: 401 untuk semua operasi (2.593208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 401
+  
+      at TestContext.<anonymous> (test/security.test.js:130:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/security.test.js:15:28
+✖ pengguna lain tidak bisa melihat, mengubah, atau menghapus (832.0685ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   {
+  +     createdAt: '2026-12-14T12:12:22.275Z',
+  +     description: '',
+  +     done: false,
+  +     dueDate: null,
+  +     id: 1,
+  +     priority: 'sedang',
+  +     title: 'Milik Budi'
+  +   }
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (test/security.test.js:147:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { id: 1, title: 'Milik Budi', description: '', priority: 'sedang', dueDate: null, done: false, createdAt: '2026-12-14T12:12:22.275Z' } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/security.test.js:15:28
+✖ setelah 5 sandi salah: 429 + Retry-After, sandi benar pun ditahan (1476.077125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  401 !== 429
+  
+      at TestContext.<anonymous> (test/security.test.js:166:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 401,
+    expected: 429,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/security.test.js:15:28
+✖ lebih dari 10 percobaan daftar per jam dari satu alamat: 429 (5.140125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 429
+  
+      at TestContext.<anonymous> (test/security.test.js:186:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 429,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/security.test.js:15:28
+✖ sandi benar + tambahan di belakangnya ditolak (410.276042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 401
+  
+      at TestContext.<anonymous> (test/security.test.js:195:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

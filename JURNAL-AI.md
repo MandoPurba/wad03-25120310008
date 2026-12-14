@@ -265,3 +265,121 @@ mencantumkan `Co-Authored-By: Claude Opus 5.5`. Keputusan yang saya ambil
 sendiri adalah memakai TypeScript dan memilih api-harilibur. Kasus kode AI yang
 salah di Entri 9 sengaja di-commit dalam keadaan salah (`446a6d4`) sebelum
 diperbaiki (`77d913a`), supaya buktinya bisa diperiksa langsung di riwayat Git.
+
+---
+
+# Tugas 5 — Autentikasi dan Peran
+
+## Entri 12 — API CRUD dasar sebagai titik awal
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (CLI, model Claude Opus 5.5 dari Anthropic) |
+| **Prompt** | Instruksi Tugas 5 ditempel utuh. |
+| **Hasil AI** | AI memeriksa repo dan folder `Kuliah/WAD03`, tetapi tidak menemukan API Node dari latihan sesi 7 dan 9. Sesuai instruksi ("bila belum ada, buat API CRUD sederhana dengan satu sumber daya"), AI membuat API kegiatan dengan Express 5 dan `node:sqlite` bawaan Node, sehingga tidak butuh modul native (`6c94640`). |
+| **Verifikasi** | Uji asap untuk setiap rute: 201, 400 (validasi dan JSON rusak), 200, 204, dan 404. |
+| **Perubahan** | Tidak ada pada tahap ini. |
+
+## Entri 13 — Versi awal autentikasi dibuat oleh AI tanpa melihat daftar periksa
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Agen Claude Code baru (Claude Opus 5.5) yang tidak membawa konteks percakapan |
+| **Prompt** | Kalimat instruksi tugas saja: "Pada API Node di folder ini, tambahkan daftar, masuk, dan keluar; kata sandi di-hash (bcrypt atau argon2); token atau sesi; dua peran (admin dan pengguna) dengan satu endpoint khusus admin." Ditambah batasan kerja: hanya membaca folder Tugas 5, tidak membuat commit. |
+| **Hasil AI** | bcryptjs dengan *cost* 12, token acak 32 byte yang disimpan sebagai hash SHA-256, sesi 24 jam, keluar yang menghapus sesi di server, `requireAuth`/`requireRole`, `GET /api/admin/users`, admin dari `ADMIN_USERNAME`/`ADMIN_PASSWORD`, dan 6 uji. Di-commit apa adanya (`b82e641`). |
+| **Verifikasi** | 6 uji bawaannya lulus. Kode dibaca baris per baris sebelum di-commit. |
+| **Perubahan** | Tidak ada, supaya temuan audit bisa ditunjuk ke baris dan commit-nya. |
+
+**Kenapa memakai agen baru.** Saya sudah membaca daftar periksa di sesi utama.
+Kalau versi awal ditulis di sesi itu juga, hasilnya bukan lagi "versi awal
+AI" yang jujur, karena kodenya sudah dibuat dengan mengetahui apa yang akan
+diperiksa. Karena itu versi awal dibuat oleh agen terpisah yang hanya menerima
+kalimat instruksinya.
+
+**Yang diakui sendiri oleh AI.** Di laporannya, agen itu menyebut bahwa
+`/api/todos` "sengaja saya biarkan terbuka tanpa token, karena tugas tidak
+memintanya" dan bahwa batas percobaan masuk "belum ada, karena tidak diminta".
+Jadi dua dari tujuh kelemahan (K4 dan K5) sebenarnya disampaikan, tetapi hanya
+di laporan, tidak di kode, dan dengan nada seolah-olah itu bukan masalah. Lima
+lainnya tidak disebut sama sekali.
+
+## Entri 14 — Audit dengan daftar periksa
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5), `node:test`, skrip serangan |
+| **Prompt** | Daftar periksa dari instruksi tugas: kata sandi di-hash, rahasia di variabel lingkungan, masa berlaku token, pesan galat tidak membocorkan informasi, serta 401 dan 403 yang tepat. |
+| **Hasil AI** | 7 dugaan kelemahan (K1–K7, lihat tabel di `README.md`). |
+| **Verifikasi** | Tidak ada dugaan yang diterima hanya dari membaca kode. Setiap dugaan dibuktikan dengan menyerang kode `b82e641` secara langsung (`bukti/serangan-versi-awal.mjs`), lalu ditulis sebagai uji yang menyatakan perilaku yang **benar**. Pada versi awal hasilnya 2 lulus dan 8 gagal. Kedua uji yang lulus memang uji kontrol, dan alasan gagal setiap uji lainnya dicek satu per satu supaya yakin yang gagal adalah kodenya, bukan skrip ujinya. |
+| **Perubahan** | Satu klaim di laporan agen saya koreksi. Agen menulis bahwa admin "hanya bisa dibuat lewat variabel lingkungan". Kenyataannya, akun yang dibuat lewat `/register` pun bisa menjadi admin (K1). |
+
+**Pelajaran terpenting.** Dengan daftar periksa saja, versi awal ini terlihat
+hampir lulus: hash ada, rahasia ada di env, token punya masa berlaku, pesan
+masuk disamarkan, dan endpoint admin menjawab 401/403 dengan benar. Dua
+kelemahan paling berbahaya justru berada **di luar** kelima butir itu.
+
+- **K1:** penyerang yang mendaftar `admin` lebih dulu akan dinaikkan menjadi
+  admin, sementara sandi admin yang asli malah ditolak.
+- **K4:** autentikasi tidak dipasang di sumber daya utama, sehingga siapa pun
+  bisa menghapus data tanpa masuk.
+
+Kodenya rapi, banyak komentar, dan teruji. Itulah yang membuat kelemahannya
+mudah terlewat. Butir daftar periksa baru berarti kalau diuji dengan skenario
+serangan, bukan hanya dicentang setelah membaca kode.
+
+## Entri 15 — Perbaikan dan verifikasi
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | Tidak ada prompt terpisah. Bagian ini masih termasuk instruksi tugas ("catat kelemahan beserta perbaikannya"), dan pola satu temuan per commit diambil dari Tugas 2. |
+| **Hasil AI** | 7 commit perbaikan (`f48a772` sampai `a9ba3ea`). Setiap pesan commit menjelaskan skenario serangan dan perbaikannya. |
+| **Verifikasi** | Uji dijalankan setelah setiap commit, dan jumlah yang gagal turun satu per satu sampai 18/18 lulus. K1 dan K3 juga diuji dengan menyalakan server sungguhan, karena keduanya terjadi saat server dinyalakan. Migrasi basis data lama (tanpa kolom `user_id`) diuji dengan basis data yang dibuat dari kode commit `6c94640`. Koleksi Postman dijalankan terhadap server sungguhan: 31/31. |
+| **Perubahan** | Pada K6 saya tidak mengklaim kelemahannya hilang. Jawaban 409 untuk nama yang sudah dipakai memang perlu ada. Yang diperbaiki hanya skalanya (batas 10 percobaan per jam), dan sisa risikonya ditulis di README. |
+
+**Keputusan 404 dan bukan 403 untuk kegiatan milik orang lain.** Daftar
+periksa menyebut "401 dan 403 tepat". 403 tetap dipakai untuk peran (pengguna
+membuka endpoint admin). Untuk data milik orang lain dipilih 404, karena 403
+akan memberi tahu penyerang bahwa id itu ada, sehingga id milik orang lain
+bisa diurutkan.
+
+## Entri 16 — Kesalahan selama proses pengerjaan
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | Tidak ada prompt terpisah. Kesalahan ini muncul saat AI mengerjakan Entri 14–15. |
+| **Hasil AI** | Tiga kesalahan AI sendiri, dijelaskan di bawah tabel. |
+| **Verifikasi** | Ketiganya ketahuan dari hasil yang janggal, bukan dari uji yang gagal. |
+| **Perubahan** | Semuanya diperbaiki sebelum di-commit. |
+
+1. **Uji menggantung.** Versi pertama `test/security.test.js` menutup server di
+   akhir setiap uji. Saat sebuah assertion gagal, baris penutupnya tidak pernah
+   dijalankan, sehingga proses uji tidak pernah selesai. Ini justru terjadi
+   pada versi awal, saat uji memang seharusnya gagal. Penutupan dipindah ke
+   `t.after()`, dan setiap uji diberi batas waktu.
+2. **`PORT=0` menjadi 3000.** Uji K3 menyalakan server dengan `PORT=0` supaya
+   OS memilih port kosong. Ternyata `Number(process.env.PORT) || 3000`
+   memperlakukan `0` sebagai salah, sehingga server uji memakai port 3000 dan
+   bisa bentrok dengan server yang sedang dijalankan. Ini baru ketahuan dari
+   pesan "API berjalan di http://localhost:3000" di keluaran galat. Uji sekarang
+   meminta port kosong ke OS lebih dulu.
+3. **Baris bukti yang diketik, bukan dihasilkan.** Saat menyiapkan tangkapan
+   layar serangan, AI menambahkan baris "sandi contoh .env.example lolos
+   validasi: true" dengan `echo`. Isinya benar, karena sudah diperiksa di
+   langkah lain, tetapi baris itu tampil seolah-olah keluaran skrip serangan.
+   Baris itu dibuang, lalu pemeriksaan K3 dimasukkan ke skrip serangan dan
+   skripnya dijalankan ulang. Prinsipnya: semua isi tangkapan layar harus
+   berasal dari program yang dijalankan.
+
+## Pernyataan penggunaan AI (Tugas 5)
+
+Kode API, versi awal autentikasi, perbaikan, pengujian, koleksi Postman,
+`README.md`, dan jurnal ini dibuat dengan bantuan **Claude Code (Claude Opus
+5.5, Anthropic)**, dan setiap commit Tugas 5 mencantumkan
+`Co-Authored-By: Claude Opus 5.5`. Versi awal autentikasi (`b82e641`) ditulis
+oleh agen AI terpisah yang tidak melihat daftar periksa, dan di-commit tanpa
+perubahan supaya hasil audit bisa diperiksa langsung di riwayat Git. Keputusan
+untuk memakai agen terpisah adalah keputusan saya. Tidak ada berkas `.env`
+atau rahasia lain di repositori. Sandi admin yang dipakai dalam pengujian
+dibuat acak setiap kali dijalankan dan tidak disimpan di mana pun.

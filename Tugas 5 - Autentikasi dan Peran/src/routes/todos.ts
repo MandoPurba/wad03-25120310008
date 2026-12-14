@@ -6,7 +6,7 @@ const PRIORITIES: readonly Priority[] = ['rendah', 'sedang', 'tinggi'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Baris SQLite -> objek JSON yang dikirim ke klien. */
-function toJson(row: TodoRow) {
+export function todoToJson(row: TodoRow) {
   return {
     id: row.id,
     title: row.title,
@@ -80,7 +80,7 @@ function parseId(raw: string | undefined): number | null {
 }
 
 /**
- * Router kegiatan. Dipasang setelah requireAuth, jadi req.user selalu ada.
+ * Router kegiatan. Dipasang setelah authenticate, jadi req.user selalu ada.
  * Semua kueri disaring dengan user_id: kegiatan milik orang lain dijawab 404,
  * bukan 403, supaya keberadaan id milik orang lain tidak ikut terbocorkan.
  */
@@ -96,14 +96,14 @@ export function todosRouter(db: DatabaseSync): Router {
     const rows = db
       .prepare('SELECT * FROM todos WHERE user_id = ? ORDER BY id')
       .all(req.user!.id) as unknown as TodoRow[];
-    res.json(rows.map(toJson));
+    res.json(rows.map(todoToJson));
   });
 
   router.get('/:id', (req, res) => {
     const id = parseId(req.params.id);
     const row = id ? findById(id, req.user!.id) : undefined;
     if (!row) return res.status(404).json({ error: 'Kegiatan tidak ditemukan.' });
-    res.json(toJson(row));
+    res.json(todoToJson(row));
   });
 
   router.post('/', (req, res) => {
@@ -128,7 +128,7 @@ export function todosRouter(db: DatabaseSync): Router {
     res
       .status(201)
       .location(`/api/todos/${lastInsertRowid}`)
-      .json(toJson(findById(lastInsertRowid, req.user!.id)!));
+      .json(todoToJson(findById(lastInsertRowid, req.user!.id)!));
   });
 
   router.patch('/:id', (req, res) => {
@@ -151,7 +151,7 @@ export function todosRouter(db: DatabaseSync): Router {
       `UPDATE todos SET title = ?, description = ?, priority = ?, due_date = ?, done = ?
        WHERE id = ? AND user_id = ?`,
     ).run(next.title, next.description, next.priority, next.due_date, next.done, id, req.user!.id);
-    res.json(toJson(findById(id, req.user!.id)!));
+    res.json(todoToJson(findById(id, req.user!.id)!));
   });
 
   router.delete('/:id', (req, res) => {

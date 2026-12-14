@@ -3,13 +3,13 @@ import type { DatabaseSync } from 'node:sqlite';
 import {
   hashPassword,
   recordSession,
-  requireAuth,
   revokeSession,
   userToJson,
   validateCredentials,
   verifyPassword,
 } from '../auth.ts';
 import type { TokenService } from '../jwt.ts';
+import { authenticate } from '../middleware/auth.ts';
 import { createLimiter, tooManyRequests } from '../rateLimit.ts';
 import type { UserRow } from '../types.ts';
 
@@ -19,7 +19,7 @@ const ONE_HOUR = 60 * 60 * 1000;
 
 export function authRouter(db: DatabaseSync, tokens: TokenService): Router {
   const router = Router();
-  const auth = requireAuth(db, tokens);
+  const auth = authenticate(db, tokens);
 
   const findByUsername = (username: string) =>
     db.prepare('SELECT * FROM users WHERE username = ?').get(username) as UserRow | undefined;

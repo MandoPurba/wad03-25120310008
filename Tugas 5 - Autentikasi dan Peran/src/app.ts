@@ -3,8 +3,9 @@ import type { DatabaseSync } from 'node:sqlite';
 import { todosRouter } from './routes/todos.ts';
 import { authRouter } from './routes/auth.ts';
 import { adminRouter } from './routes/admin.ts';
-import { requireAuth } from './auth.ts';
 import { createTokenService } from './jwt.ts';
+import { authenticate } from './middleware/auth.ts';
+import { usersRouter } from './routes/users.ts';
 
 export interface AppConfig {
   /** Kunci HS256 untuk JWT, dari variabel lingkungan JWT_SECRET. */
@@ -24,7 +25,8 @@ export function createApp(db: DatabaseSync, config: AppConfig): Express {
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
   app.use('/api/auth', authRouter(db, tokens));
   app.use('/api/admin', adminRouter(db, tokens));
-  app.use('/api/todos', requireAuth(db, tokens), todosRouter(db));
+  app.use('/api/users', authenticate(db, tokens), usersRouter(db));
+  app.use('/api/todos', authenticate(db, tokens), todosRouter(db));
 
   app.use((req, res) => {
     res.status(404).json({ error: 'Endpoint tidak ditemukan.' });

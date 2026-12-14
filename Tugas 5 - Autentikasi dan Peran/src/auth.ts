@@ -1,7 +1,5 @@
 import bcrypt from 'bcryptjs';
 import type { DatabaseSync } from 'node:sqlite';
-import type { NextFunction, Request, RequestHandler, Response } from 'express';
-import type { TokenService } from './jwt.ts';
 import type { FieldErrors, PublicUser, Role, UserRow } from './types.ts';
 
 export const ROLES: readonly Role[] = ['admin', 'pengguna'];
@@ -99,54 +97,6 @@ export function recordSession(db: DatabaseSync, jti: string, userId: number, exp
 
 export function revokeSession(db: DatabaseSync, jti: string): void {
   db.prepare('DELETE FROM sessions WHERE jti = ?').run(jti);
-}
-
-function bearerToken(req: Request): string | null {
-  const match = /^Bearer\s+(\S+)$/i.exec(req.get('authorization') ?? '');
-  return match?.[1] ?? null;
-}
-
-/**
- * Middleware: mewajibkan header `Authorization: Bearer <JWT>`.
- * Token harus (1) bertanda tangan sah dengan HS256, belum kedaluwarsa, dan
- * iss/aud-nya cocok, lalu (2) jti-nya masih tercatat untuk pengguna yang sama
- * (belum keluar / belum dicabut). Pengguna dan perannya dibaca dari basis
- * data, bukan dari isi token. Mengisi `req.user` dan `req.tokenId`.
- */
-export function requireAuth(db: DatabaseSync, tokens: TokenService): RequestHandler {
-  const findSession = db.prepare(
-    `SELECT users.* FROM sessions
-     JOIN users ON users.id = sessions.user_id
-     WHERE sessions.jti = ? AND sessions.user_id = ? AND sessions.expires_at > ?`,
-  );
-  return async (req: Request, res: Response, next: NextFunction) => {
-    const token = bearerToken(req);
-    const claims = token ? await tokens.verify(token) : null;
-    const user = claims
-      ? (findSession.get(claims.jti, claims.userId, new Date().toISOString()) as UserRow | undefined)
-      : undefined;
-    if (!claims || !user) {
-      res
-        .status(401)
-        .set('WWW-Authenticate', 'Bearer')
-        .json({ error: 'Belum masuk atau sesi sudah tidak berlaku.' });
-      return;
-    }
-    req.user = user;
-    req.tokenId = claims.jti;
-    next();
-  };
-}
-
-/** Middleware: dipasang setelah requireAuth; menolak peran selain yang diizinkan. */
-export function requireRole(...roles: Role[]): RequestHandler {
-  return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
-      res.status(403).json({ error: 'Anda tidak memiliki akses ke sumber ini.' });
-      return;
-    }
-    next();
-  };
 }
 
 /**

@@ -1,0 +1,138 @@
+import bcrypt from 'bcryptjs';
+import { createHash, randomBytes } from 'node:crypto';
+
+export const ROLES = ['admin', 'pengguna'];
+
+/** Faktor biaya bcrypt. 12 cukup lambat untuk menahan tebakan massal. */
+export const BCRYPT_ROUNDS = 12;
+
+/** Lama sebuah sesi berlaku sejak masuk. */
+export const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+
+// Hash pengganti untuk nama pengguna yang tidak ada, supaya waktu respons
+// masuk tidak membocorkan apakah sebuah akun terdaftar.
+const DUMMY_HASH = bcrypt.hashSync('kata-sandi-pengganti', BCRYPT_ROUNDS);
+
+export function hashPassword(password) {
+  return bcrypt.hash(password, BCRYPT_ROUNDS);
+}
+
+export function verifyPassword(password, hash) {
+  return bcrypt.compare(password, hash ?? DUMMY_HASH);
+}
+
+const USERNAME_RE = /^[A-Za-z0-9_.-]{3,30}$/;
+
+/**
+ * Memeriksa nama pengguna dan kata sandi untuk pendaftaran.
+ * Batas 72 byte adalah batas bcrypt: byte setelahnya diabaikan diam-diam,
+ * jadi lebih jujur ditolak daripada dipotong.
+ * Mengembalikan { value, errors }.
+ */
+export function validateCredentials(body) {
+  const errors = {};
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return { value: {}, errors: { body: 'Body harus berupa objek JSON.' } };
+  }
+  const { username, password } = body;
+  if (typeof username !== 'string' || !USERNAME_RE.test(username)) {
+    errors.username = 'Nama pengguna 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.';
+  }
+  if (
+    typeof password !== 'string' ||
+    password.length < 8 ||
+    Buffer.byteLength(password, 'utf8') > 72
+  ) {
+    errors.password = 'Kata sandi minimal 8 karakter dan maksimal 72 byte.';
+  }
+  return { value: { username, password }, errors };
+}
+
+function hashToken(token) {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+/** Baris pengguna -> objek JSON. Hash kata sandi tidak pernah ikut dikirim. */
+export function userToJson(row) {
+  return { id: row.id, username: row.username, role: row.role, createdAt: row.created_at };
+}
+
+/**
+ * Membuat sesi baru dan mengembalikan token mentahnya. Token mentah hanya
+ * diberikan sekali ke klien; basis data menyimpan hash-nya saja.
+ */
+export function createSession(db, userId) {
+  const token = randomBytes(32).toString('base64url');
+  const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
+  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(new Date().toISOString());
+  db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(
+    hashToken(token),
+    userId,
+    expiresAt,
+  );
+  return { token, expiresAt };
+}
+
+export function deleteSession(db, token) {
+  db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+}
+
+function bearerToken(req) {
+  const match = /^Bearer\s+(\S+)$/i.exec(req.get('authorization') ?? '');
+  return match ? match[1] : null;
+}
+
+/**
+ * Middleware: mewajibkan header `Authorization: Bearer <token>` yang sah dan
+ * belum kedaluwarsa. Mengisi `req.user` dan `req.token`.
+ */
+export function requireAuth(db) {
+  const findSession = db.prepare(
+    `SELECT users.* FROM sessions
+     JOIN users ON users.id = sessions.user_id
+     WHERE sessions.token_hash = ? AND sessions.expires_at > ?`,
+  );
+  return (req, res, next) => {
+    const token = bearerToken(req);
+    const user = token && findSession.get(hashToken(token), new Date().toISOString());
+    if (!user) {
+      return res
+        .status(401)
+        .set('WWW-Authenticate', 'Bearer')
+        .json({ error: 'Belum masuk atau sesi sudah tidak berlaku.' });
+    }
+    req.user = user;
+    req.token = token;
+    next();
+  };
+}
+
+/** Middleware: dipasang setelah requireAuth; menolak peran selain yang diizinkan. */
+export function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!roles.includes(req.user?.role)) {
+      return res.status(403).json({ error: 'Anda tidak memiliki akses ke sumber ini.' });
+    }
+    next();
+  };
+}
+
+/**
+ * Memastikan akun admin ada (dipakai saat server dinyalakan). Akun admin
+ * tidak bisa dibuat lewat endpoint daftar, jadi ini satu-satunya jalurnya.
+ * Jika nama pengguna sudah ada, perannya dinaikkan menjadi admin dan kata
+ * sandinya tidak diubah.
+ */
+export async function ensureAdmin(db, username, password) {
+  const existing = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
+  if (existing) {
+    if (existing.role !== 'admin') {
+      db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(existing.id);
+    }
+    return;
+  }
+  db.prepare("INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'admin')").run(
+    username,
+    await hashPassword(password),
+  );
+}

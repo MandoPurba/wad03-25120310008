@@ -1,10 +1,25 @@
 import { openDatabase } from './db.js';
 import { createApp } from './app.js';
+import { ensureAdmin, validateCredentials } from './auth.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const DB_PATH = process.env.DB_PATH || 'data/kegiatan.db';
 
 const db = openDatabase(DB_PATH);
+
+// Akun admin dibuat dari variabel lingkungan, bukan lewat endpoint daftar.
+const { ADMIN_USERNAME, ADMIN_PASSWORD } = process.env;
+if (ADMIN_USERNAME && ADMIN_PASSWORD) {
+  const { errors } = validateCredentials({ username: ADMIN_USERNAME, password: ADMIN_PASSWORD });
+  if (Object.keys(errors).length) {
+    console.error('ADMIN_USERNAME/ADMIN_PASSWORD tidak valid:', errors);
+    process.exit(1);
+  }
+  await ensureAdmin(db, ADMIN_USERNAME, ADMIN_PASSWORD);
+} else {
+  console.warn('ADMIN_USERNAME/ADMIN_PASSWORD tidak diisi; tidak ada akun admin yang dibuat.');
+}
+
 const app = createApp(db);
 
 app.listen(PORT, () => {

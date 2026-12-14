@@ -1,5 +1,7 @@
 import express from 'express';
 import { todosRouter } from './routes/todos.js';
+import { authRouter } from './routes/auth.js';
+import { adminRouter } from './routes/admin.js';
 
 /**
  * Membuat aplikasi Express. Basis data disuntikkan dari luar supaya
@@ -11,6 +13,8 @@ export function createApp(db) {
   app.use(express.json({ limit: '10kb' }));
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+  app.use('/api/auth', authRouter(db));
+  app.use('/api/admin', adminRouter(db));
   app.use('/api/todos', todosRouter(db));
 
   app.use((req, res) => {

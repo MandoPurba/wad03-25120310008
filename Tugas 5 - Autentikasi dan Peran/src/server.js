@@ -15,7 +15,12 @@ if (ADMIN_USERNAME && ADMIN_PASSWORD) {
     console.error('ADMIN_USERNAME/ADMIN_PASSWORD tidak valid:', errors);
     process.exit(1);
   }
-  await ensureAdmin(db, ADMIN_USERNAME, ADMIN_PASSWORD);
+  try {
+    await ensureAdmin(db, ADMIN_USERNAME, ADMIN_PASSWORD);
+  } catch (err) {
+    console.error(err.message);
+    process.exit(1);
+  }
 } else {
   console.warn('ADMIN_USERNAME/ADMIN_PASSWORD tidak diisi; tidak ada akun admin yang dibuat.');
 }

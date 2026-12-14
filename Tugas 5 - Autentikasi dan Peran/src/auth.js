@@ -120,14 +120,21 @@ export function requireRole(...roles) {
 /**
  * Memastikan akun admin ada (dipakai saat server dinyalakan). Akun admin
  * tidak bisa dibuat lewat endpoint daftar, jadi ini satu-satunya jalurnya.
- * Jika nama pengguna sudah ada, perannya dinaikkan menjadi admin dan kata
- * sandinya tidak diubah.
+ *
+ * Nama yang sudah dipakai akun biasa TIDAK dinaikkan menjadi admin: akun itu
+ * bisa saja didaftarkan orang lain lewat /register sebelum server diberi
+ * ADMIN_USERNAME, dan menaikkannya berarti menyerahkan peran admin kepada
+ * pemilik sandi akun itu. Server menolak menyala dan operator harus memilih
+ * nama lain atau menangani akun itu secara manual.
  */
 export async function ensureAdmin(db, username, password) {
   const existing = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
   if (existing) {
     if (existing.role !== 'admin') {
-      db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(existing.id);
+      throw new Error(
+        `Nama "${username}" sudah dipakai akun berperan "${existing.role}". ` +
+          'Akun itu tidak dinaikkan menjadi admin; pilih ADMIN_USERNAME lain.',
+      );
     }
     return;
   }

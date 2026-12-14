@@ -1,6 +1,6 @@
 import { openDatabase } from './db.js';
 import { createApp } from './app.js';
-import { ensureAdmin, validateCredentials } from './auth.js';
+import { adminPasswordProblem, ensureAdmin, validateCredentials } from './auth.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const DB_PATH = process.env.DB_PATH || 'data/kegiatan.db';
@@ -13,6 +13,11 @@ if (ADMIN_USERNAME && ADMIN_PASSWORD) {
   const { errors } = validateCredentials({ username: ADMIN_USERNAME, password: ADMIN_PASSWORD });
   if (Object.keys(errors).length) {
     console.error('ADMIN_USERNAME/ADMIN_PASSWORD tidak valid:', errors);
+    process.exit(1);
+  }
+  const problem = adminPasswordProblem(ADMIN_PASSWORD);
+  if (problem) {
+    console.error(`ADMIN_PASSWORD ditolak: ${problem}`);
     process.exit(1);
   }
   try {

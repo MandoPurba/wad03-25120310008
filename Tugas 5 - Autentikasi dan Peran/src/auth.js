@@ -48,6 +48,25 @@ export function validateCredentials(body) {
   return { value: { username, password }, errors };
 }
 
+// Sandi contoh yang pernah tertulis di .env.example. Siapa pun yang membaca
+// repositori tahu nilainya, jadi tidak boleh dipakai sebagai sandi admin.
+const KNOWN_PLACEHOLDERS = new Set(['ganti-dengan-sandi-kuat']);
+export const ADMIN_PASSWORD_MIN = 12;
+
+/**
+ * Syarat tambahan untuk sandi admin dari variabel lingkungan.
+ * Mengembalikan alasan penolakan, atau null bila sandi diterima.
+ */
+export function adminPasswordProblem(password) {
+  if (KNOWN_PLACEHOLDERS.has(password)) {
+    return 'masih memakai nilai contoh dari .env.example.';
+  }
+  if (password.length < ADMIN_PASSWORD_MIN) {
+    return `sandi admin minimal ${ADMIN_PASSWORD_MIN} karakter.`;
+  }
+  return null;
+}
+
 function hashToken(token) {
   return createHash('sha256').update(token).digest('hex');
 }

@@ -11,6 +11,7 @@
     "dev": "node --env-file-if-exists=.env --watch src/server.ts",
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc",
+    "seed": "node --env-file-if-exists=.env src/seed.ts",
     "bukti": "node bukti/jalankan-koleksi.ts"
   },
   "dependencies": {

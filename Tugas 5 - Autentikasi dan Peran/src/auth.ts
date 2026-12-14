@@ -1,16 +1,13 @@
 import bcrypt from 'bcryptjs';
-import { createHash, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import type { TokenService } from './jwt.ts';
 import type { FieldErrors, PublicUser, Role, UserRow } from './types.ts';
 
 export const ROLES: readonly Role[] = ['admin', 'pengguna'];
 
 /** Faktor biaya bcrypt. 12 cukup lambat untuk menahan tebakan massal. */
 export const BCRYPT_ROUNDS = 12;
-
-/** Lama sebuah sesi berlaku sejak masuk. */
-export const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 // Hash pengganti untuk nama pengguna yang tidak ada, supaya waktu respons
 // masuk tidak membocorkan apakah sebuah akun terdaftar.
@@ -86,33 +83,22 @@ export function adminPasswordProblem(password: string): string | null {
   return null;
 }
 
-function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
-}
-
 /** Baris pengguna -> objek JSON. Hash kata sandi tidak pernah ikut dikirim. */
 export function userToJson(row: UserRow): PublicUser {
   return { id: row.id, username: row.username, role: row.role, createdAt: row.created_at };
 }
 
 /**
- * Membuat sesi baru dan mengembalikan token mentahnya. Token mentah hanya
- * diberikan sekali ke klien; basis data menyimpan hash-nya saja.
+ * Mencatat JWT yang baru diterbitkan (lewat jti-nya) supaya bisa dicabut.
+ * Sesi yang sudah kedaluwarsa dibersihkan sekalian.
  */
-export function createSession(db: DatabaseSync, userId: number): { token: string; expiresAt: string } {
-  const token = randomBytes(32).toString('base64url');
-  const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
+export function recordSession(db: DatabaseSync, jti: string, userId: number, expiresAt: string): void {
   db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(new Date().toISOString());
-  db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(
-    hashToken(token),
-    userId,
-    expiresAt,
-  );
-  return { token, expiresAt };
+  db.prepare('INSERT INTO sessions (jti, user_id, expires_at) VALUES (?, ?, ?)').run(jti, userId, expiresAt);
 }
 
-export function deleteSession(db: DatabaseSync, token: string): void {
-  db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+export function revokeSession(db: DatabaseSync, jti: string): void {
+  db.prepare('DELETE FROM sessions WHERE jti = ?').run(jti);
 }
 
 function bearerToken(req: Request): string | null {
@@ -121,21 +107,25 @@ function bearerToken(req: Request): string | null {
 }
 
 /**
- * Middleware: mewajibkan header `Authorization: Bearer <token>` yang sah dan
- * belum kedaluwarsa. Mengisi `req.user` dan `req.token`.
+ * Middleware: mewajibkan header `Authorization: Bearer <JWT>`.
+ * Token harus (1) bertanda tangan sah dengan HS256, belum kedaluwarsa, dan
+ * iss/aud-nya cocok, lalu (2) jti-nya masih tercatat untuk pengguna yang sama
+ * (belum keluar / belum dicabut). Pengguna dan perannya dibaca dari basis
+ * data, bukan dari isi token. Mengisi `req.user` dan `req.tokenId`.
  */
-export function requireAuth(db: DatabaseSync): RequestHandler {
+export function requireAuth(db: DatabaseSync, tokens: TokenService): RequestHandler {
   const findSession = db.prepare(
     `SELECT users.* FROM sessions
      JOIN users ON users.id = sessions.user_id
-     WHERE sessions.token_hash = ? AND sessions.expires_at > ?`,
+     WHERE sessions.jti = ? AND sessions.user_id = ? AND sessions.expires_at > ?`,
   );
-  return (req: Request, res: Response, next: NextFunction) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
     const token = bearerToken(req);
-    const user = token
-      ? (findSession.get(hashToken(token), new Date().toISOString()) as UserRow | undefined)
+    const claims = token ? await tokens.verify(token) : null;
+    const user = claims
+      ? (findSession.get(claims.jti, claims.userId, new Date().toISOString()) as UserRow | undefined)
       : undefined;
-    if (!token || !user) {
+    if (!claims || !user) {
       res
         .status(401)
         .set('WWW-Authenticate', 'Bearer')
@@ -143,7 +133,7 @@ export function requireAuth(db: DatabaseSync): RequestHandler {
       return;
     }
     req.user = user;
-    req.token = token;
+    req.tokenId = claims.jti;
     next();
   };
 }

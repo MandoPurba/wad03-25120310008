@@ -4,20 +4,27 @@ import { todosRouter } from './routes/todos.ts';
 import { authRouter } from './routes/auth.ts';
 import { adminRouter } from './routes/admin.ts';
 import { requireAuth } from './auth.ts';
+import { createTokenService } from './jwt.ts';
+
+export interface AppConfig {
+  /** Kunci HS256 untuk JWT, dari variabel lingkungan JWT_SECRET. */
+  jwtSecret: string;
+}
 
 /**
  * Membuat aplikasi Express. Basis data disuntikkan dari luar supaya
  * pengujian bisa memakai SQLite di memori.
  */
-export function createApp(db: DatabaseSync): Express {
+export function createApp(db: DatabaseSync, config: AppConfig): Express {
+  const tokens = createTokenService(config.jwtSecret);
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '10kb' }));
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
-  app.use('/api/auth', authRouter(db));
-  app.use('/api/admin', adminRouter(db));
-  app.use('/api/todos', requireAuth(db), todosRouter(db));
+  app.use('/api/auth', authRouter(db, tokens));
+  app.use('/api/admin', adminRouter(db, tokens));
+  app.use('/api/todos', requireAuth(db, tokens), todosRouter(db));
 
   app.use((req, res) => {
     res.status(404).json({ error: 'Endpoint tidak ditemukan.' });

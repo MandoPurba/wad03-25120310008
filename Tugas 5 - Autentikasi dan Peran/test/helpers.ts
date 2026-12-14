@@ -1,4 +1,9 @@
 import type { TestContext } from 'node:test';
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createServer, type AddressInfo } from 'node:net';
 import type { DatabaseSync } from 'node:sqlite';
 import { openDatabase } from '../src/db.ts';
@@ -37,9 +42,12 @@ export function client(base: string) {
   return { call, register, login };
 }
 
+/** Kunci JWT acak untuk uji; tidak ada kunci yang tertulis di kode. */
+export const randomSecret = () => randomBytes(32).toString('base64url');
+
 /** Menyalakan aplikasi pada port acak. */
-export async function listen(db: DatabaseSync) {
-  const server = createApp(db).listen(0);
+export async function listen(db: DatabaseSync, jwtSecret = randomSecret()) {
+  const server = createApp(db, { jwtSecret }).listen(0);
   await new Promise<void>((resolve) => server.once('listening', () => resolve()));
   const { port } = server.address() as AddressInfo;
   return {
@@ -71,5 +79,40 @@ export function freePort(): Promise<number> {
       const { port } = srv.address() as AddressInfo;
       srv.close(() => resolve(port));
     });
+  });
+}
+
+export type RunResult = { code: number | 'listening' | 'timeout' | null; output: string };
+
+/** Menjalankan `node src/server.ts` dengan env tertentu; selesai saat proses keluar atau sudah mendengarkan. */
+export async function runServer(env: Record<string, string>): Promise<RunResult> {
+  const dir = mkdtempSync(join(tmpdir(), 'tugas5-'));
+  const port = String(await freePort());
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, ['src/server.ts'], {
+      env: {
+        PATH: process.env.PATH ?? '',
+        PORT: port,
+        DB_PATH: join(dir, 'uji.db'),
+        JWT_SECRET: randomSecret(),
+        ...env,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let output = '';
+    const finish = (code: RunResult['code']) => {
+      clearTimeout(timer);
+      child.kill();
+      rmSync(dir, { recursive: true, force: true });
+      resolve({ code, output });
+    };
+    const onData = (chunk: Buffer) => {
+      output += chunk;
+      if (output.includes('API berjalan')) finish('listening');
+    };
+    child.stdout.on('data', onData);
+    child.stderr.on('data', onData);
+    child.on('exit', (code) => finish(code));
+    const timer = setTimeout(() => finish('timeout'), 10_000);
   });
 }

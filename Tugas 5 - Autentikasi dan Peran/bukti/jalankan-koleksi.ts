@@ -51,6 +51,7 @@ const server = spawn(process.execPath, ['src/server.ts'], {
     DB_PATH: join(dir, 'koleksi.db'),
     ADMIN_USERNAME: 'admin',
     ADMIN_PASSWORD: adminPassword,
+    JWT_SECRET: randomBytes(32).toString('base64url'),
   },
   stdio: ['ignore', 'pipe', 'inherit'],
 });

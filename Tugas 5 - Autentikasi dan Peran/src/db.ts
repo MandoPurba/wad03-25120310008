@@ -25,10 +25,12 @@ const SCHEMA = `
     created_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   );
 
-  -- Token sesi tidak disimpan mentah: yang disimpan hanya hash SHA-256-nya,
-  -- jadi bocornya berkas basis data tidak langsung membocorkan sesi aktif.
+  -- Satu baris per JWT yang masih berlaku, dicatat lewat klaim jti-nya.
+  -- JWT sendiri tidak bisa ditarik kembali; baris ini yang membuat keluar
+  -- dan pencabutan sesi (misalnya saat sandi admin diganti) tetap bekerja.
+  -- Token-nya sendiri tidak disimpan.
   CREATE TABLE IF NOT EXISTS sessions (
-    token_hash TEXT    PRIMARY KEY,
+    jti        TEXT    PRIMARY KEY,
     user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     expires_at TEXT    NOT NULL,
     created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
@@ -42,6 +44,14 @@ const SCHEMA = `
  * terlihat oleh pengguna mana pun (lebih aman daripada diberikan ke seseorang).
  */
 function migrate(db: DatabaseSync): void {
+  // Tabel sessions lama (token acak, kolom token_hash) diganti tabel berbasis
+  // jti. Sesi lama memang harus gugur: token lama bukan JWT.
+  const sessionColumns = db.prepare('PRAGMA table_info(sessions)').all().map((c) => c.name);
+  if (sessionColumns.includes('token_hash')) {
+    db.exec('DROP TABLE sessions');
+    db.exec(SCHEMA);
+  }
+
   const columns = db.prepare('PRAGMA table_info(todos)').all().map((c) => c.name);
   if (!columns.includes('user_id')) {
     db.exec('ALTER TABLE todos ADD COLUMN user_id INTEGER REFERENCES users (id) ON DELETE CASCADE');

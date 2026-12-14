@@ -1,14 +1,15 @@
 import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import {
-  createSession,
-  deleteSession,
   hashPassword,
+  recordSession,
   requireAuth,
+  revokeSession,
   userToJson,
   validateCredentials,
   verifyPassword,
 } from '../auth.ts';
+import type { TokenService } from '../jwt.ts';
 import { createLimiter, tooManyRequests } from '../rateLimit.ts';
 import type { UserRow } from '../types.ts';
 
@@ -16,9 +17,9 @@ const SQLITE_CONSTRAINT_UNIQUE = 2067;
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const ONE_HOUR = 60 * 60 * 1000;
 
-export function authRouter(db: DatabaseSync): Router {
+export function authRouter(db: DatabaseSync, tokens: TokenService): Router {
   const router = Router();
-  const auth = requireAuth(db);
+  const auth = requireAuth(db, tokens);
 
   const findByUsername = (username: string) =>
     db.prepare('SELECT * FROM users WHERE username = ?').get(username) as UserRow | undefined;
@@ -89,13 +90,15 @@ export function authRouter(db: DatabaseSync): Router {
       return res.status(401).json({ error: 'Nama pengguna atau kata sandi salah.' });
     }
     failedPerAccount.reset(accountKey);
-    const { token, expiresAt } = createSession(db, user.id);
+    const { token, jti, expiresAt } = await tokens.sign(user);
+    recordSession(db, jti, user.id, expiresAt);
     res.json({ token, tokenType: 'Bearer', expiresAt, user: userToJson(user) });
   });
 
-  // Keluar: token yang dipakai langsung dihapus dari server.
+  // Keluar: jti token yang dipakai dihapus, jadi JWT itu langsung ditolak
+  // walaupun tanda tangannya masih sah dan belum kedaluwarsa.
   router.post('/logout', auth, (req, res) => {
-    deleteSession(db, req.token!);
+    revokeSession(db, req.tokenId!);
     res.status(204).end();
   });
 

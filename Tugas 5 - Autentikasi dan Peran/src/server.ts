@@ -1,9 +1,19 @@
 import { openDatabase } from './db.ts';
 import { createApp } from './app.ts';
 import { adminPasswordProblem, ensureAdmin, validateCredentials } from './auth.ts';
+import { jwtSecretProblem } from './jwt.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const DB_PATH = process.env.DB_PATH || 'data/kegiatan.db';
+
+// Kunci JWT hanya dari variabel lingkungan. Tanpa kunci yang layak server
+// tidak menyala; tidak ada nilai cadangan yang tertulis di kode.
+const { JWT_SECRET } = process.env;
+const secretProblem = jwtSecretProblem(JWT_SECRET);
+if (secretProblem) {
+  console.error(`${secretProblem} Lihat .env.example untuk cara membuatnya.`);
+  process.exit(1);
+}
 
 const db = openDatabase(DB_PATH);
 
@@ -30,7 +40,7 @@ if (ADMIN_USERNAME && ADMIN_PASSWORD) {
   console.warn('ADMIN_USERNAME/ADMIN_PASSWORD tidak diisi; tidak ada akun admin yang dibuat.');
 }
 
-const app = createApp(db);
+const app = createApp(db, { jwtSecret: JWT_SECRET! });
 
 app.listen(PORT, () => {
   console.log(`API berjalan di http://localhost:${PORT}`);

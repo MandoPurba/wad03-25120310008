@@ -3,46 +3,12 @@
 // pada versi awal uji-uji ini gagal, dan setelah perbaikan semuanya lulus.
 import { test as baseTest, describe, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { openDatabase } from '../src/db.ts';
 import { ensureAdmin, verifyPassword } from '../src/auth.ts';
 import type { UserRow } from '../src/types.ts';
-import { freePort, startApp } from './helpers.ts';
+import { runServer, startApp } from './helpers.ts';
 
 const test = (name: string, fn: (t: TestContext) => Promise<void>) =>
   baseTest(name, { timeout: 30_000 }, fn);
-
-type RunResult = { code: number | 'listening' | 'timeout' | null; output: string };
-
-/** Menjalankan `node src/server.ts` dengan env tertentu; selesai saat proses keluar atau sudah mendengarkan. */
-async function runServer(env: Record<string, string>): Promise<RunResult> {
-  const dir = mkdtempSync(join(tmpdir(), 'tugas5-'));
-  const port = String(await freePort());
-  return new Promise((resolve) => {
-    const child = spawn(process.execPath, ['src/server.ts'], {
-      env: { PATH: process.env.PATH, PORT: port, DB_PATH: join(dir, 'uji.db'), ...env },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let output = '';
-    const finish = (code: RunResult['code']) => {
-      clearTimeout(timer);
-      child.kill();
-      rmSync(dir, { recursive: true, force: true });
-      resolve({ code, output });
-    };
-    const onData = (chunk: Buffer) => {
-      output += chunk;
-      if (output.includes('API berjalan')) finish('listening');
-    };
-    child.stdout.on('data', onData);
-    child.stderr.on('data', onData);
-    child.on('exit', (code) => finish(code));
-    const timer = setTimeout(() => finish('timeout'), 10_000);
-  });
-}
 
 describe('K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin', () => {
   test('ensureAdmin menolak nama yang sudah dipakai akun biasa', async (t) => {

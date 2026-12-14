@@ -32,12 +32,12 @@ export interface PublicUser {
 
 export type FieldErrors = Record<string, string>;
 
-// req.user dan req.token diisi oleh middleware autentikasi.
+// req.user dan req.tokenId (klaim jti) diisi oleh middleware autentikasi.
 declare global {
   namespace Express {
     interface Request {
       user?: UserRow;
-      token?: string;
+      tokenId?: string;
     }
   }
 }

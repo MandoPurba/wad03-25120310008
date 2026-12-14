@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.js",
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "bukti": "node bukti/jalankan-koleksi.mjs"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",

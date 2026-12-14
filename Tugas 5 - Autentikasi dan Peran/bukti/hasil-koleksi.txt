@@ -1,0 +1,73 @@
+== 1. Daftar
+✔ 200 GET /api/health  — Cek server
+    {"status":"ok"}
+✔ 201 POST /api/auth/register  — Daftar budi (mencoba role admin -> diabaikan)
+    {"id":2,"username":"budi","role":"pengguna","createdAt":"2026-12-14T12:19:54.049Z"}
+✔ 409 POST /api/auth/register  — Daftar nama yang sudah dipakai -> 409
+    {"error":"Nama pengguna sudah dipakai."}
+✔ 400 POST /api/auth/register  — Daftar data tidak valid -> 400
+    {"error":"Data tidak valid.","details":{"username":"Nama pengguna 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.","password":"Kata sandi minimal 8 karakter dan maksimal 72 byte."}}
+
+== 2. Masuk dan sesi
+✔ 401 POST /api/auth/login  — Masuk sandi salah -> 401
+    {"error":"Nama pengguna atau kata sandi salah."}
+✔ 401 POST /api/auth/login  — Masuk akun tidak ada -> 401 (pesan sama)
+    {"error":"Nama pengguna atau kata sandi salah."}
+✔ 200 POST /api/auth/login  — Masuk budi -> token
+    {"token":"0YjOvbqH…","tokenType":"Bearer","expiresAt":"2026-12-15T12:19:54.752Z","user":{"id":2,"username":"budi","role":"pengguna","createdAt":"2026-12-14T12:19:54.049Z"}}
+✔ 200 GET /api/auth/me  — Profil sendiri
+    {"id":2,"username":"budi","role":"pengguna","createdAt":"2026-12-14T12:19:54.049Z"}
+✔ 401 GET /api/auth/me  — Profil tanpa token -> 401
+    {"error":"Belum masuk atau sesi sudah tidak berlaku."}
+
+== 3. Kegiatan (wajib masuk, milik sendiri)
+✔ 401 GET /api/todos  — Daftar kegiatan tanpa token -> 401
+    {"error":"Belum masuk atau sesi sudah tidak berlaku."}
+✔ 201 POST /api/todos  — Buat kegiatan
+    {"id":1,"title":"Kerjakan Tugas 5","description":"","priority":"tinggi","dueDate":"2026-12-20","done":false,"createdAt":"2026-12-14T12:19:54.757Z"}
+✔ 200 GET /api/todos  — Daftar kegiatan sendiri
+    [{"id":1,"title":"Kerjakan Tugas 5","description":"","priority":"tinggi","dueDate":"2026-12-20","done":false,"createdAt":"2026-12-14T12:19:54.757Z"}]
+✔ 200 PATCH /api/todos/{{todoId}}  — Tandai selesai
+    {"id":1,"title":"Kerjakan Tugas 5","description":"","priority":"tinggi","dueDate":"2026-12-20","done":true,"createdAt":"2026-12-14T12:19:54.757Z"}
+✔ 201 POST /api/auth/register  — Daftar cici
+    {"id":3,"username":"cici","role":"pengguna","createdAt":"2026-12-14T12:19:54.997Z"}
+✔ 200 POST /api/auth/login  — Masuk cici
+    {"token":"z9UF1QSf…","tokenType":"Bearer","expiresAt":"2026-12-15T12:19:55.223Z","user":{"id":3,"username":"cici","role":"pengguna","createdAt":"2026-12-14T12:19:54.997Z"}}
+✔ 404 GET /api/todos/{{todoId}}  — Cici membuka kegiatan budi -> 404
+    {"error":"Kegiatan tidak ditemukan."}
+✔ 404 DELETE /api/todos/{{todoId}}  — Cici menghapus kegiatan budi -> 404
+    {"error":"Kegiatan tidak ditemukan."}
+
+== 4. Peran admin
+✔ 401 GET /api/admin/users  — Endpoint admin tanpa token -> 401
+    {"error":"Belum masuk atau sesi sudah tidak berlaku."}
+✔ 403 GET /api/admin/users  — Endpoint admin dengan token pengguna -> 403
+    {"error":"Anda tidak memiliki akses ke sumber ini."}
+✔ 200 POST /api/auth/login  — Masuk admin
+    {"token":"8NGVMlGH…","tokenType":"Bearer","expiresAt":"2026-12-15T12:19:55.450Z","user":{"id":1,"username":"admin","role":"admin","createdAt":"2026-12-14T12:19:53.796Z"}}
+✔ 200 GET /api/admin/users  — Endpoint admin dengan token admin -> 200
+    [{"id":1,"username":"admin","role":"admin","createdAt":"2026-12-14T12:19:53.796Z"},{"id":2,"username":"budi","role":"pengguna","createdAt":"2026-12-14T12:19:54.049Z"},{"id":3,"username":"cici","role":"pengguna","createdAt":"2026-12-14T12:19:54.997Z"}]
+
+== 5. Keluar
+✔ 204 DELETE /api/todos/{{todoId}}  — Hapus kegiatan sendiri
+✔ 204 POST /api/auth/logout  — Keluar
+✔ 401 GET /api/auth/me  — Token lama setelah keluar -> 401
+    {"error":"Belum masuk atau sesi sudah tidak berlaku."}
+
+== 6. Pembatasan percobaan masuk
+✔ 401 POST /api/auth/login  — Tebakan salah 1 -> 401
+    {"error":"Nama pengguna atau kata sandi salah."}
+✔ 401 POST /api/auth/login  — Tebakan salah 2 -> 401
+    {"error":"Nama pengguna atau kata sandi salah."}
+✔ 401 POST /api/auth/login  — Tebakan salah 3 -> 401
+    {"error":"Nama pengguna atau kata sandi salah."}
+✔ 401 POST /api/auth/login  — Tebakan salah 4 -> 401
+    {"error":"Nama pengguna atau kata sandi salah."}
+✔ 401 POST /api/auth/login  — Tebakan salah 5 -> 401
+    {"error":"Nama pengguna atau kata sandi salah."}
+✔ 429 POST /api/auth/login  — Tebakan ke-6 -> 429
+    {"error":"Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit."}
+✔ 429 POST /api/auth/login  — Sandi benar pun ditahan -> 429
+    {"error":"Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit."}
+
+31/31 request sesuai harapan

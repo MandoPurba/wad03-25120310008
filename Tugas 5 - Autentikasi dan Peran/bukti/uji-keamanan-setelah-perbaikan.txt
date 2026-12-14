@@ -1,0 +1,32 @@
+▶ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin
+  ✔ ensureAdmin menolak nama yang sudah dipakai akun biasa (473.712625ms)
+✔ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin (474.129708ms)
+▶ K2 — ADMIN_PASSWORD yang diganti harus berlaku
+  ✔ sandi lama tidak berlaku lagi dan sesi lama dicabut (1282.214375ms)
+✔ K2 — ADMIN_PASSWORD yang diganti harus berlaku (1282.344042ms)
+▶ K3 — server menolak sandi admin contoh dari .env.example
+  ✔ ADMIN_PASSWORD contoh membuat server berhenti (275.52175ms)
+  ✔ sandi admin yang wajar tetap diterima (478.178083ms)
+✔ K3 — server menolak sandi admin contoh dari .env.example (753.878292ms)
+▶ K4 — /api/todos wajib masuk dan hanya milik sendiri
+  ✔ tanpa token: 401 untuk semua operasi (3.682958ms)
+  ✔ pengguna lain tidak bisa melihat, mengubah, atau menghapus (855.325834ms)
+✔ K4 — /api/todos wajib masuk dan hanya milik sendiri (859.164583ms)
+▶ K5 — percobaan masuk dibatasi
+  ✔ setelah 5 sandi salah: 429 + Retry-After, sandi benar pun ditahan (1264.174167ms)
+  ✔ akun lain dari alamat yang sama tidak ikut terkunci (1698.670459ms)
+✔ K5 — percobaan masuk dibatasi (2962.972959ms)
+▶ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal
+  ✔ lebih dari 10 percobaan daftar per jam dari satu alamat: 429 (4.637125ms)
+✔ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal (4.691584ms)
+▶ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk
+  ✔ sandi benar + tambahan di belakangnya ditolak (637.280583ms)
+✔ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk (637.360917ms)
+ℹ tests 10
+ℹ suites 7
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7287.943875

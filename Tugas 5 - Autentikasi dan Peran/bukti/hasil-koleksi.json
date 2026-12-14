@@ -1,0 +1,716 @@
+[
+  {
+    "folder": "1. Daftar",
+    "name": "Cek server",
+    "method": "GET",
+    "path": "/api/health",
+    "auth": null,
+    "requestBody": null,
+    "status": 200,
+    "headers": {},
+    "response": {
+      "status": "ok"
+    },
+    "checks": [
+      {
+        "name": "status 200",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "1. Daftar",
+    "name": "Daftar budi (mencoba role admin -> diabaikan)",
+    "method": "POST",
+    "path": "/api/auth/register",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"budi\",\n  \"password\": \"rahasia-budi-01\",\n  \"role\": \"admin\"\n}",
+    "status": 201,
+    "headers": {},
+    "response": {
+      "id": 2,
+      "username": "budi",
+      "role": "pengguna",
+      "createdAt": "2026-12-14T12:19:54.049Z"
+    },
+    "checks": [
+      {
+        "name": "status 201",
+        "ok": true
+      },
+      {
+        "name": "role = pengguna",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "1. Daftar",
+    "name": "Daftar nama yang sudah dipakai -> 409",
+    "method": "POST",
+    "path": "/api/auth/register",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"BUDI\",\n  \"password\": \"sandi-lain-123\"\n}",
+    "status": 409,
+    "headers": {},
+    "response": {
+      "error": "Nama pengguna sudah dipakai."
+    },
+    "checks": [
+      {
+        "name": "status 409",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "1. Daftar",
+    "name": "Daftar data tidak valid -> 400",
+    "method": "POST",
+    "path": "/api/auth/register",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"x\",\n  \"password\": \"pendek\"\n}",
+    "status": 400,
+    "headers": {},
+    "response": {
+      "error": "Data tidak valid.",
+      "details": {
+        "username": "Nama pengguna 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.",
+        "password": "Kata sandi minimal 8 karakter dan maksimal 72 byte."
+      }
+    },
+    "checks": [
+      {
+        "name": "status 400",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "2. Masuk dan sesi",
+    "name": "Masuk sandi salah -> 401",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"budi\",\n  \"password\": \"sandi-salah\"\n}",
+    "status": 401,
+    "headers": {},
+    "response": {
+      "error": "Nama pengguna atau kata sandi salah."
+    },
+    "checks": [
+      {
+        "name": "status 401",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "2. Masuk dan sesi",
+    "name": "Masuk akun tidak ada -> 401 (pesan sama)",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"tidak-ada\",\n  \"password\": \"sandi-salah\"\n}",
+    "status": 401,
+    "headers": {},
+    "response": {
+      "error": "Nama pengguna atau kata sandi salah."
+    },
+    "checks": [
+      {
+        "name": "status 401",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "2. Masuk dan sesi",
+    "name": "Masuk budi -> token",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"budi\",\n  \"password\": \"rahasia-budi-01\"\n}",
+    "status": 200,
+    "headers": {},
+    "response": {
+      "token": "0YjOvbqH…",
+      "tokenType": "Bearer",
+      "expiresAt": "2026-12-15T12:19:54.752Z",
+      "user": {
+        "id": 2,
+        "username": "budi",
+        "role": "pengguna",
+        "createdAt": "2026-12-14T12:19:54.049Z"
+      }
+    },
+    "checks": [
+      {
+        "name": "status 200",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "2. Masuk dan sesi",
+    "name": "Profil sendiri",
+    "method": "GET",
+    "path": "/api/auth/me",
+    "auth": "{{token}}",
+    "requestBody": null,
+    "status": 200,
+    "headers": {},
+    "response": {
+      "id": 2,
+      "username": "budi",
+      "role": "pengguna",
+      "createdAt": "2026-12-14T12:19:54.049Z"
+    },
+    "checks": [
+      {
+        "name": "status 200",
+        "ok": true
+      },
+      {
+        "name": "username = budi",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "2. Masuk dan sesi",
+    "name": "Profil tanpa token -> 401",
+    "method": "GET",
+    "path": "/api/auth/me",
+    "auth": null,
+    "requestBody": null,
+    "status": 401,
+    "headers": {
+      "WWW-Authenticate": "Bearer"
+    },
+    "response": {
+      "error": "Belum masuk atau sesi sudah tidak berlaku."
+    },
+    "checks": [
+      {
+        "name": "status 401",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "3. Kegiatan (wajib masuk, milik sendiri)",
+    "name": "Daftar kegiatan tanpa token -> 401",
+    "method": "GET",
+    "path": "/api/todos",
+    "auth": null,
+    "requestBody": null,
+    "status": 401,
+    "headers": {
+      "WWW-Authenticate": "Bearer"
+    },
+    "response": {
+      "error": "Belum masuk atau sesi sudah tidak berlaku."
+    },
+    "checks": [
+      {
+        "name": "status 401",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "3. Kegiatan (wajib masuk, milik sendiri)",
+    "name": "Buat kegiatan",
+    "method": "POST",
+    "path": "/api/todos",
+    "auth": "{{token}}",
+    "requestBody": "{\n  \"title\": \"Kerjakan Tugas 5\",\n  \"priority\": \"tinggi\",\n  \"dueDate\": \"2026-12-20\"\n}",
+    "status": 201,
+    "headers": {},
+    "response": {
+      "id": 1,
+      "title": "Kerjakan Tugas 5",
+      "description": "",
+      "priority": "tinggi",
+      "dueDate": "2026-12-20",
+      "done": false,
+      "createdAt": "2026-12-14T12:19:54.757Z"
+    },
+    "checks": [
+      {
+        "name": "status 201",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "3. Kegiatan (wajib masuk, milik sendiri)",
+    "name": "Daftar kegiatan sendiri",
+    "method": "GET",
+    "path": "/api/todos",
+    "auth": "{{token}}",
+    "requestBody": null,
+    "status": 200,
+    "headers": {},
+    "response": [
+      {
+        "id": 1,
+        "title": "Kerjakan Tugas 5",
+        "description": "",
+        "priority": "tinggi",
+        "dueDate": "2026-12-20",
+        "done": false,
+        "createdAt": "2026-12-14T12:19:54.757Z"
+      }
+    ],
+    "checks": [
+      {
+        "name": "status 200",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "3. Kegiatan (wajib masuk, milik sendiri)",
+    "name": "Tandai selesai",
+    "method": "PATCH",
+    "path": "/api/todos/{{todoId}}",
+    "auth": "{{token}}",
+    "requestBody": "{\n  \"done\": true\n}",
+    "status": 200,
+    "headers": {},
+    "response": {
+      "id": 1,
+      "title": "Kerjakan Tugas 5",
+      "description": "",
+      "priority": "tinggi",
+      "dueDate": "2026-12-20",
+      "done": true,
+      "createdAt": "2026-12-14T12:19:54.757Z"
+    },
+    "checks": [
+      {
+        "name": "status 200",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "3. Kegiatan (wajib masuk, milik sendiri)",
+    "name": "Daftar cici",
+    "method": "POST",
+    "path": "/api/auth/register",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"cici\",\n  \"password\": \"rahasia-cici-01\"\n}",
+    "status": 201,
+    "headers": {},
+    "response": {
+      "id": 3,
+      "username": "cici",
+      "role": "pengguna",
+      "createdAt": "2026-12-14T12:19:54.997Z"
+    },
+    "checks": [
+      {
+        "name": "status 201",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "3. Kegiatan (wajib masuk, milik sendiri)",
+    "name": "Masuk cici",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"cici\",\n  \"password\": \"rahasia-cici-01\"\n}",
+    "status": 200,
+    "headers": {},
+    "response": {
+      "token": "z9UF1QSf…",
+      "tokenType": "Bearer",
+      "expiresAt": "2026-12-15T12:19:55.223Z",
+      "user": {
+        "id": 3,
+        "username": "cici",
+        "role": "pengguna",
+        "createdAt": "2026-12-14T12:19:54.997Z"
+      }
+    },
+    "checks": [
+      {
+        "name": "status 200",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "3. Kegiatan (wajib masuk, milik sendiri)",
+    "name": "Cici membuka kegiatan budi -> 404",
+    "method": "GET",
+    "path": "/api/todos/{{todoId}}",
+    "auth": "{{ciciToken}}",
+    "requestBody": null,
+    "status": 404,
+    "headers": {},
+    "response": {
+      "error": "Kegiatan tidak ditemukan."
+    },
+    "checks": [
+      {
+        "name": "status 404",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "3. Kegiatan (wajib masuk, milik sendiri)",
+    "name": "Cici menghapus kegiatan budi -> 404",
+    "method": "DELETE",
+    "path": "/api/todos/{{todoId}}",
+    "auth": "{{ciciToken}}",
+    "requestBody": null,
+    "status": 404,
+    "headers": {},
+    "response": {
+      "error": "Kegiatan tidak ditemukan."
+    },
+    "checks": [
+      {
+        "name": "status 404",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "4. Peran admin",
+    "name": "Endpoint admin tanpa token -> 401",
+    "method": "GET",
+    "path": "/api/admin/users",
+    "auth": null,
+    "requestBody": null,
+    "status": 401,
+    "headers": {
+      "WWW-Authenticate": "Bearer"
+    },
+    "response": {
+      "error": "Belum masuk atau sesi sudah tidak berlaku."
+    },
+    "checks": [
+      {
+        "name": "status 401",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "4. Peran admin",
+    "name": "Endpoint admin dengan token pengguna -> 403",
+    "method": "GET",
+    "path": "/api/admin/users",
+    "auth": "{{token}}",
+    "requestBody": null,
+    "status": 403,
+    "headers": {},
+    "response": {
+      "error": "Anda tidak memiliki akses ke sumber ini."
+    },
+    "checks": [
+      {
+        "name": "status 403",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "4. Peran admin",
+    "name": "Masuk admin",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+    "status": 200,
+    "headers": {},
+    "response": {
+      "token": "8NGVMlGH…",
+      "tokenType": "Bearer",
+      "expiresAt": "2026-12-15T12:19:55.450Z",
+      "user": {
+        "id": 1,
+        "username": "admin",
+        "role": "admin",
+        "createdAt": "2026-12-14T12:19:53.796Z"
+      }
+    },
+    "checks": [
+      {
+        "name": "status 200",
+        "ok": true
+      },
+      {
+        "name": "user.role = admin",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "4. Peran admin",
+    "name": "Endpoint admin dengan token admin -> 200",
+    "method": "GET",
+    "path": "/api/admin/users",
+    "auth": "{{adminToken}}",
+    "requestBody": null,
+    "status": 200,
+    "headers": {},
+    "response": [
+      {
+        "id": 1,
+        "username": "admin",
+        "role": "admin",
+        "createdAt": "2026-12-14T12:19:53.796Z"
+      },
+      {
+        "id": 2,
+        "username": "budi",
+        "role": "pengguna",
+        "createdAt": "2026-12-14T12:19:54.049Z"
+      },
+      {
+        "id": 3,
+        "username": "cici",
+        "role": "pengguna",
+        "createdAt": "2026-12-14T12:19:54.997Z"
+      }
+    ],
+    "checks": [
+      {
+        "name": "status 200",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "5. Keluar",
+    "name": "Hapus kegiatan sendiri",
+    "method": "DELETE",
+    "path": "/api/todos/{{todoId}}",
+    "auth": "{{token}}",
+    "requestBody": null,
+    "status": 204,
+    "headers": {},
+    "response": null,
+    "checks": [
+      {
+        "name": "status 204",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "5. Keluar",
+    "name": "Keluar",
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "auth": "{{token}}",
+    "requestBody": null,
+    "status": 204,
+    "headers": {},
+    "response": null,
+    "checks": [
+      {
+        "name": "status 204",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "5. Keluar",
+    "name": "Token lama setelah keluar -> 401",
+    "method": "GET",
+    "path": "/api/auth/me",
+    "auth": "{{token}}",
+    "requestBody": null,
+    "status": 401,
+    "headers": {
+      "WWW-Authenticate": "Bearer"
+    },
+    "response": {
+      "error": "Belum masuk atau sesi sudah tidak berlaku."
+    },
+    "checks": [
+      {
+        "name": "status 401",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "6. Pembatasan percobaan masuk",
+    "name": "Tebakan salah 1 -> 401",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"cici\",\n  \"password\": \"tebakan-1\"\n}",
+    "status": 401,
+    "headers": {},
+    "response": {
+      "error": "Nama pengguna atau kata sandi salah."
+    },
+    "checks": [
+      {
+        "name": "status 401",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "6. Pembatasan percobaan masuk",
+    "name": "Tebakan salah 2 -> 401",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"cici\",\n  \"password\": \"tebakan-2\"\n}",
+    "status": 401,
+    "headers": {},
+    "response": {
+      "error": "Nama pengguna atau kata sandi salah."
+    },
+    "checks": [
+      {
+        "name": "status 401",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "6. Pembatasan percobaan masuk",
+    "name": "Tebakan salah 3 -> 401",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"cici\",\n  \"password\": \"tebakan-3\"\n}",
+    "status": 401,
+    "headers": {},
+    "response": {
+      "error": "Nama pengguna atau kata sandi salah."
+    },
+    "checks": [
+      {
+        "name": "status 401",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "6. Pembatasan percobaan masuk",
+    "name": "Tebakan salah 4 -> 401",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"cici\",\n  \"password\": \"tebakan-4\"\n}",
+    "status": 401,
+    "headers": {},
+    "response": {
+      "error": "Nama pengguna atau kata sandi salah."
+    },
+    "checks": [
+      {
+        "name": "status 401",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "6. Pembatasan percobaan masuk",
+    "name": "Tebakan salah 5 -> 401",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"cici\",\n  \"password\": \"tebakan-5\"\n}",
+    "status": 401,
+    "headers": {},
+    "response": {
+      "error": "Nama pengguna atau kata sandi salah."
+    },
+    "checks": [
+      {
+        "name": "status 401",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "6. Pembatasan percobaan masuk",
+    "name": "Tebakan ke-6 -> 429",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"cici\",\n  \"password\": \"tebakan-6\"\n}",
+    "status": 429,
+    "headers": {
+      "Retry-After": "900"
+    },
+    "response": {
+      "error": "Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit."
+    },
+    "checks": [
+      {
+        "name": "status 429",
+        "ok": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "folder": "6. Pembatasan percobaan masuk",
+    "name": "Sandi benar pun ditahan -> 429",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "auth": null,
+    "requestBody": "{\n  \"username\": \"cici\",\n  \"password\": \"rahasia-cici-01\"\n}",
+    "status": 429,
+    "headers": {
+      "Retry-After": "900"
+    },
+    "response": {
+      "error": "Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit."
+    },
+    "checks": [
+      {
+        "name": "status 429",
+        "ok": true
+      }
+    ],
+    "ok": true
+  }
+]

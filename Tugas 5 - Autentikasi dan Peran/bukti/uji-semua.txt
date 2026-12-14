@@ -1,0 +1,44 @@
+
+> tugas5-api-kegiatan@1.0.0 test
+> node --test
+
+✔ daftar membuat akun berperan pengguna dan menyimpan sandi sebagai hash bcrypt (457.518875ms)
+✔ daftar menolak nama yang sudah dipakai dan data tidak valid (4.542833ms)
+✔ masuk dengan sandi salah atau akun tidak ada ditolak dengan pesan yang sama (440.99725ms)
+✔ masuk, /me, keluar, lalu token lama tidak berlaku (219.138792ms)
+✔ endpoint admin: 401 tanpa token, 403 untuk pengguna, 200 untuk admin (438.961583ms)
+✔ token kedaluwarsa ditolak (218.073917ms)
+✔ pembatas: tertahan setelah batas, lepas lagi setelah jendela berakhir (0.315292ms)
+✔ pembatas: kunci berbeda dihitung terpisah, reset menghapus hitungan (0.081ms)
+▶ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin
+  ✔ ensureAdmin menolak nama yang sudah dipakai akun biasa (459.288958ms)
+✔ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin (459.755ms)
+▶ K2 — ADMIN_PASSWORD yang diganti harus berlaku
+  ✔ sandi lama tidak berlaku lagi dan sesi lama dicabut (1313.602ms)
+✔ K2 — ADMIN_PASSWORD yang diganti harus berlaku (1313.71475ms)
+▶ K3 — server menolak sandi admin contoh dari .env.example
+  ✔ ADMIN_PASSWORD contoh membuat server berhenti (267.99775ms)
+  ✔ sandi admin yang wajar tetap diterima (509.136458ms)
+✔ K3 — server menolak sandi admin contoh dari .env.example (777.318583ms)
+▶ K4 — /api/todos wajib masuk dan hanya milik sendiri
+  ✔ tanpa token: 401 untuk semua operasi (4.197084ms)
+  ✔ pengguna lain tidak bisa melihat, mengubah, atau menghapus (855.784166ms)
+✔ K4 — /api/todos wajib masuk dan hanya milik sendiri (860.1525ms)
+▶ K5 — percobaan masuk dibatasi
+  ✔ setelah 5 sandi salah: 429 + Retry-After, sandi benar pun ditahan (1278.041792ms)
+  ✔ akun lain dari alamat yang sama tidak ikut terkunci (1709.285958ms)
+✔ K5 — percobaan masuk dibatasi (2987.469292ms)
+▶ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal
+  ✔ lebih dari 10 percobaan daftar per jam dari satu alamat: 429 (4.650542ms)
+✔ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal (4.706833ms)
+▶ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk
+  ✔ sandi benar + tambahan di belakangnya ditolak (641.417625ms)
+✔ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk (641.505291ms)
+ℹ tests 18
+ℹ suites 7
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7342.710917

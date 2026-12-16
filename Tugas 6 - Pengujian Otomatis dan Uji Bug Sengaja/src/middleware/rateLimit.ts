@@ -1,34 +1,31 @@
 import type { Response } from 'express';
 
 export interface Limiter {
+  /** Sisa detik sampai kunci boleh mencoba lagi, 0 bila belum tertahan. */
   retryAfter(key: string, now?: number): number;
+  /** Mencatat satu percobaan untuk kunci. */
   hit(key: string, now?: number): void;
+  /** Menghapus hitungan kunci. */
   reset(key: string): void;
 }
 
-/**
- * Pembatas sederhana dengan jendela tetap, disimpan di memori proses.
- *
- * Keterbatasan yang disadari: hitungan hilang saat server dinyalakan ulang
- * dan tidak dibagi antarproses. Untuk satu proses Node (tugas ini) cukup;
- * untuk beberapa instans, simpan hitungannya di Redis atau basis data.
- */
+/** Membuat pembatas jumlah percobaan per kunci dalam jendela waktu. */
 export function createLimiter({ limit, windowMs }: { limit: number; windowMs: number }): Limiter {
   const hits = new Map<string, { count: number; resetAt: number }>();
 
+  /** Mengambil hitungan kunci yang jendelanya masih berlaku. */
   function current(key: string, now: number) {
     const entry = hits.get(key);
     if (!entry || entry.resetAt <= now) return null;
     return entry;
   }
 
-  // Membuang entri kedaluwarsa supaya Map tidak tumbuh tanpa batas.
+  /** Membuang hitungan yang jendelanya sudah lewat. */
   function prune(now: number) {
     for (const [key, entry] of hits) if (entry.resetAt <= now) hits.delete(key);
   }
 
   return {
-    /** Sisa detik sampai boleh mencoba lagi, atau 0 bila belum melewati batas. */
     retryAfter(key, now = Date.now()) {
       const entry = current(key, now);
       return entry && entry.count >= limit ? Math.ceil((entry.resetAt - now) / 1000) : 0;
@@ -45,7 +42,7 @@ export function createLimiter({ limit, windowMs }: { limit: number; windowMs: nu
   };
 }
 
-/** Mengirim 429 dengan header Retry-After (detik) dan pesan dalam menit. */
+/** Menjawab 429 dengan header Retry-After. */
 export function tooManyRequests(res: Response, seconds: number, what: string): Response {
   const minutes = Math.max(1, Math.ceil(seconds / 60));
   return res

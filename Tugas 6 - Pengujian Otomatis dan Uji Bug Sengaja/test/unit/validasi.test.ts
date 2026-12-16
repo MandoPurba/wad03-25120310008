@@ -1,7 +1,3 @@
-// Tes unit fungsi validasi. Tidak ada server dan basis data: setiap fungsi
-// dipanggil langsung dengan masukan mentah seperti yang dikirim klien.
-// Banyak kasus diambil tepat di batas (nilai terakhir yang diterima dan nilai
-// pertama yang ditolak), karena di situlah salah operator biasanya bersembunyi.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateCredentials } from '../../src/validators/credentials.ts';
@@ -186,8 +182,6 @@ describe('validateCredentials', () => {
   });
 
   test('batas sandi dihitung dalam byte UTF-8, bukan karakter', () => {
-    // "é" = 2 byte. 36 × "é" = 72 byte (pas), 37 × "é" = 74 byte (lewat)
-    // walaupun hanya 37 karakter.
     assert.deepEqual(ok('budi', 'é'.repeat(36)), []);
     assert.deepEqual(ok('budi', 'é'.repeat(37)), ['password']);
   });

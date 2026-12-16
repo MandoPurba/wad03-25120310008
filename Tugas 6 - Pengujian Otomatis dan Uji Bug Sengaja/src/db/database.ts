@@ -15,8 +15,6 @@ const SCHEMA = `
     created_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   );
 
-  -- Batas belanja satu kategori untuk satu bulan. Satu baris per
-  -- (pengguna, kategori, bulan); menyimpan ulang berarti mengganti batasnya.
   CREATE TABLE IF NOT EXISTS anggaran (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -38,10 +36,6 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS pengeluaran_user_tanggal ON pengeluaran (user_id, tanggal);
 
-  -- Satu baris per JWT yang masih berlaku, dicatat lewat klaim jti-nya.
-  -- JWT sendiri tidak bisa ditarik kembali; baris ini yang membuat keluar
-  -- dan pencabutan sesi (misalnya saat sandi admin diganti) tetap bekerja.
-  -- Token-nya sendiri tidak disimpan.
   CREATE TABLE IF NOT EXISTS sessions (
     jti        TEXT    PRIMARY KEY,
     user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -51,10 +45,7 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS sessions_user_id ON sessions (user_id);
 `;
 
-/**
- * Membuka basis data SQLite dan memastikan skemanya ada.
- * `':memory:'` dipakai oleh pengujian supaya setiap uji mulai dari kosong.
- */
+/** Membuka basis data SQLite dan membuat tabel bila belum ada. */
 export function openDatabase(path: string): DatabaseSync {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);

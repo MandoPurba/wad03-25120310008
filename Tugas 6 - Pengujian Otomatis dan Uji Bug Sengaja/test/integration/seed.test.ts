@@ -26,13 +26,11 @@ test('seeder membuat 2 akun pengguna beserta anggaran dan pengeluarannya, dan sa
     const list = await api.call('GET', '/api/pengeluaran?bulan=2026-12', { token: login.body.token });
     assert.deepEqual(
       list.body.map((p: { catatan: string }) => p.catatan),
-      // API mengurutkan menurut tanggal.
       SEED_USERS[i]!.pengeluaran.toSorted((a, b) => a.hari - b.hari).map((p) => p.catatan),
     );
     const anggaran = await api.call('GET', '/api/anggaran?bulan=2026-12', { token: login.body.token });
     assert.equal(anggaran.body.length, SEED_USERS[i]!.anggaran.length);
   }
-  // Sandi acak, berbeda per akun, dan tersimpan sebagai hash bcrypt.
   assert.notEqual(results[0]!.password, results[1]!.password);
   const hashes = api.db.prepare('SELECT password_hash FROM users').all() as { password_hash: string }[];
   assert.ok(hashes.every((h) => /^\$2[aby]\$12\$/.test(h.password_hash)));
@@ -53,8 +51,6 @@ test('seeder bisa dijalankan ulang tanpa menggandakan atau mengubah akun', async
 
 test('seeder tidak menyentuh akun yang sudah ada, termasuk perannya', async (t) => {
   const api = await startApp(t);
-  // Nama "budi" sudah dipakai admin sungguhan: seeder tidak boleh menurunkan
-  // perannya atau mengganti sandinya.
   await ensureAdmin(api.db, 'budi', 'sandi-admin-budi');
   const results = await seed(api.db);
   assert.equal(results[0]!.status, 'sudah ada, dilewati');

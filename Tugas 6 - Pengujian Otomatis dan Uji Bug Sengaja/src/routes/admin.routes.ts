@@ -7,13 +7,7 @@ import { userToJson } from '../utils/serializers.ts';
 import { parseId } from '../validators/keuangan.ts';
 import { bacaBulan, buatRingkasan } from './keuangan.routes.ts';
 
-/**
- * Endpoint khusus admin. Dipasang setelah authenticate (401), lalu setiap
- * rute di sini masih harus lolos authorize('admin') (403).
- *
- *   GET /api/admin/users                          daftar pengguna
- *   GET /api/admin/users/:id/ringkasan?bulan=     ringkasan pengguna mana pun
- */
+/** Rute khusus admin: daftar pengguna dan ringkasan pengguna mana pun. */
 export function adminRouter(db: DatabaseSync, repo: KeuanganRepo): Router {
   const router = Router();
   router.use(authorize('admin'));

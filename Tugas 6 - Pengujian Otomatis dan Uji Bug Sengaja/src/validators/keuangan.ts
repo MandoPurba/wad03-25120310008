@@ -1,19 +1,12 @@
-// Validasi masukan untuk anggaran dan pengeluaran. Fungsi-fungsi di sini
-// murni: menerima nilai mentah dari klien, mengembalikan nilai bersih dan
-// daftar galat per kolom. Tidak ada yang dilempar untuk masukan yang salah.
 import { KATEGORI, type FieldErrors, type Kategori } from '../types.ts';
 
-/** Batas atas jumlah dan batas anggaran: 1 miliar rupiah. */
 export const UANG_MAKS = 1_000_000_000;
 export const CATATAN_MAKS = 200;
 
 const TANGGAL_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const BULAN_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-/**
- * Tanggal kalender YYYY-MM-DD yang benar-benar ada.
- * Date.parse tidak dipakai karena menerima "2026-02-30" (menjadi 2 Maret).
- */
+/** Tanggal YYYY-MM-DD yang benar-benar ada di kalender. */
 export function isTanggalValid(nilai: unknown): nilai is string {
   if (typeof nilai !== 'string') return false;
   const cocok = TANGGAL_RE.exec(nilai);
@@ -28,15 +21,17 @@ export function isBulanValid(nilai: unknown): nilai is string {
   return typeof nilai === 'string' && BULAN_RE.test(nilai);
 }
 
-/** Rupiah: bilangan bulat 1..UANG_MAKS. String angka ("15000") ditolak. */
+/** Rupiah bilangan bulat 1 sampai UANG_MAKS. */
 export function isUangValid(nilai: unknown): nilai is number {
   return typeof nilai === 'number' && Number.isSafeInteger(nilai) && nilai >= 1 && nilai <= UANG_MAKS;
 }
 
+/** Nilai termasuk daftar KATEGORI. */
 export function isKategori(nilai: unknown): nilai is Kategori {
   return typeof nilai === 'string' && (KATEGORI as readonly string[]).includes(nilai);
 }
 
+/** Body bukan objek JSON biasa. */
 function bukanObjek(raw: unknown): boolean {
   return raw === null || typeof raw !== 'object' || Array.isArray(raw);
 }
@@ -57,6 +52,7 @@ export interface PengeluaranInput {
   catatan: string;
 }
 
+/** Memeriksa body pengeluaran dan mengembalikan nilai bersih serta galat per kolom. */
 export function validatePengeluaran(raw: unknown): { value: PengeluaranInput; errors: FieldErrors } {
   const value = { kategori: 'lainnya', jumlah: 0, tanggal: '', catatan: '' } as PengeluaranInput;
   if (bukanObjek(raw)) return { value, errors: { body: PESAN.body } };
@@ -86,6 +82,7 @@ export interface AnggaranInput {
   batas: number;
 }
 
+/** Memeriksa body anggaran dan mengembalikan nilai bersih serta galat per kolom. */
 export function validateAnggaran(raw: unknown): { value: AnggaranInput; errors: FieldErrors } {
   const value = { kategori: 'lainnya', bulan: '', batas: 0 } as AnggaranInput;
   if (bukanObjek(raw)) return { value, errors: { body: PESAN.body } };
@@ -104,10 +101,9 @@ export function validateAnggaran(raw: unknown): { value: AnggaranInput; errors: 
   return { value, errors };
 }
 
-/** Pesan galat untuk ?bulan= yang salah, dipakai rute. */
 export const PESAN_BULAN = PESAN.bulan;
 
-/** Id dari URL: bilangan bulat positif, selain itu null. */
+/** Id dari URL sebagai bilangan bulat positif, selain itu null. */
 export function parseId(raw: string | undefined): number | null {
   if (raw === undefined || !/^\d+$/.test(raw)) return null;
   const id = Number(raw);

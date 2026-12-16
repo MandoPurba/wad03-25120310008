@@ -12,8 +12,6 @@ import { createApp } from '../src/app.ts';
 export interface CallResult {
   status: number;
   headers: Headers;
-  // Isi respons JSON. Bentuknya berbeda-beda per endpoint, jadi diperiksa
-  // dengan assert di masing-masing uji.
   body: any;
 }
 
@@ -22,7 +20,9 @@ export interface CallOptions {
   token?: string;
 }
 
+/** Klien HTTP kecil untuk memanggil API dalam tes. */
 export function client(base: string) {
+  /** Memanggil endpoint dan mengurai jawaban JSON. */
   async function call(method: string, path: string, { body, token }: CallOptions = {}): Promise<CallResult> {
     const headers: Record<string, string> = {};
     if (body !== undefined) headers['content-type'] = 'application/json';
@@ -35,22 +35,19 @@ export function client(base: string) {
     const text = await res.text();
     return { status: res.status, headers: res.headers, body: text ? JSON.parse(text) : null };
   }
+  /** Mendaftarkan akun. */
   const register = (username: string, password: string) =>
     call('POST', '/api/auth/register', { body: { username, password } });
+  /** Masuk dan mendapat token. */
   const login = (username: string, password: string) =>
     call('POST', '/api/auth/login', { body: { username, password } });
   return { call, register, login };
 }
 
-/** Kunci JWT acak untuk uji; tidak ada kunci yang tertulis di kode. */
+/** Kunci JWT acak untuk tes. */
 export const randomSecret = () => randomBytes(32).toString('base64url');
 
-/**
- * Menyalakan aplikasi pada port acak di 127.0.0.1. Alamatnya harus sama
- * dengan yang dipanggil klien: dengan listen(0) saja server mendengarkan di
- * semua alamat, dan port yang sama bisa sedang dipegang aplikasi lain khusus
- * di 127.0.0.1, sehingga permintaan uji nyasar ke aplikasi itu (uji flaky).
- */
+/** Menyalakan aplikasi di port acak 127.0.0.1. */
 export async function listen(db: DatabaseSync, jwtSecret = randomSecret()) {
   const server = createApp(db, { jwtSecret }).listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server.once('listening', () => resolve()));
@@ -64,11 +61,7 @@ export async function listen(db: DatabaseSync, jwtSecret = randomSecret()) {
   };
 }
 
-/**
- * Aplikasi baru dengan SQLite di memori untuk satu uji. Ditutup lewat t.after
- * supaya server tetap ditutup walau assertion gagal (kalau tidak, proses uji
- * menggantung).
- */
+/** Aplikasi baru dengan SQLite di memori, ditutup otomatis setelah tes. */
 export async function startApp(t: TestContext, setup?: (db: DatabaseSync) => unknown) {
   const db = openDatabase(':memory:');
   if (setup) await setup(db);
@@ -77,7 +70,7 @@ export async function startApp(t: TestContext, setup?: (db: DatabaseSync) => unk
   return { db, base: app.base, ...client(app.base) };
 }
 
-/** Meminta port kosong ke OS. PORT=0 tidak bisa dipakai karena server membacanya sebagai 3000. */
+/** Meminta port kosong ke sistem operasi. */
 export function freePort(): Promise<number> {
   return new Promise((resolve) => {
     const srv = createServer().listen(0, () => {
@@ -89,7 +82,7 @@ export function freePort(): Promise<number> {
 
 export type RunResult = { code: number | 'listening' | 'timeout' | null; output: string };
 
-/** Menjalankan `node src/server.ts` dengan env tertentu; selesai saat proses keluar atau sudah mendengarkan. */
+/** Menjalankan src/server.ts sebagai proses terpisah dengan env tertentu. */
 export async function runServer(env: Record<string, string>): Promise<RunResult> {
   const dir = mkdtempSync(join(tmpdir(), 'tugas6-'));
   const port = String(await freePort());

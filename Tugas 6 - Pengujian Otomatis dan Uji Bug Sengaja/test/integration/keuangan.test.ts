@@ -1,12 +1,9 @@
-// Tes integrasi endpoint anggaran, pengeluaran, dan ringkasan. Setiap tes
-// menyalakan aplikasi sungguhan (Express + SQLite di memori) di port acak dan
-// memanggilnya lewat HTTP, jadi yang diuji adalah rute, validasi, kueri, dan
-// perhitungan sekaligus.
 import { describe, test as baseTest, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { ensureAdmin } from '../../src/services/admin.ts';
 import { startApp } from '../helpers.ts';
 
+/** Tes dengan batas waktu 30 detik. */
 const test = (name: string, fn: (t: TestContext) => Promise<void>) =>
   baseTest(name, { timeout: 30_000 }, fn);
 
@@ -28,6 +25,7 @@ async function setup(t: TestContext) {
   return { ...api, admin, budi, cici, keluar, anggaran };
 }
 
+/** Body pengeluaran kategori makan. */
 const makan = (jumlah: number, tanggal = '2026-12-16', catatan = '') => ({
   kategori: 'makan',
   jumlah,
@@ -165,7 +163,6 @@ describe('GET /api/ringkasan', () => {
       { kategori: 'makan', batas: 1_000_000, terpakai: 800_000, sisa: 200_000, persen: 80, status: 'waspada' },
       { kategori: 'pendidikan', batas: null, terpakai: 100_000, sisa: null, persen: null, status: 'tanpa-anggaran' },
     ]);
-    // Total: 900.000 (termasuk pendidikan) dari batas 1.000.000 = 90%.
     assert.deepEqual(res.body.total, {
       batas: 1_000_000,
       terpakai: 900_000,
@@ -174,7 +171,7 @@ describe('GET /api/ringkasan', () => {
       status: 'waspada',
     });
     assert.equal(res.body.jumlahTransaksi, 3);
-    assert.equal(res.body.rataRataHarian, 29_032); // 900.000 / 31
+    assert.equal(res.body.rataRataHarian, 29_032);
   });
 
   test('ringkasan ikut berubah setelah pengeluaran dihapus: lewat -> waspada -> aman', async (t) => {
@@ -185,12 +182,12 @@ describe('GET /api/ringkasan', () => {
     const status = async () =>
       (await api.call('GET', '/api/ringkasan?bulan=2026-12', { token: api.budi.token })).body.kategori[0].status;
 
-    assert.equal(await status(), 'lewat'); // 110.000 dari 100.000
+    assert.equal(await status(), 'lewat');
     await api.call('DELETE', `/api/pengeluaran/${kecil.body.id}`, { token: api.budi.token });
-    assert.equal(await status(), 'waspada'); // 90.000
+    assert.equal(await status(), 'waspada');
     await api.call('DELETE', `/api/pengeluaran/${besar.body.id}`, { token: api.budi.token });
     await api.keluar(api.budi.token, { kategori: 'hiburan', jumlah: 79_999, tanggal: '2026-12-04' });
-    assert.equal(await status(), 'aman'); // 79.999
+    assert.equal(await status(), 'aman');
   });
 
   test('bulan tanpa data: 200 dengan total nol, bukan 404 atau NaN', async (t) => {
@@ -232,7 +229,7 @@ describe('GET /api/admin/users/:id/ringkasan', () => {
     });
     assert.equal(res.status, 200);
     assert.equal(res.body.user.username, 'cici');
-    assert.equal(res.body.ringkasan.kategori[0].status, 'waspada'); // tepat 100%
+    assert.equal(res.body.ringkasan.kategori[0].status, 'waspada');
     assert.equal(JSON.stringify(res.body).includes('password'), false);
   });
 

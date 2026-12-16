@@ -1,11 +1,11 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 
-/** Tidak ada rute yang cocok. */
+/** Menjawab 404 untuk rute yang tidak ada. */
 export const notFound: RequestHandler = (req, res) => {
   res.status(404).json({ error: 'Endpoint tidak ditemukan.' });
 };
 
-/** Penangan galat terakhir: JSON rusak -> 400, terlalu besar -> 413, selain itu 500 tanpa detail. */
+/** Mengubah galat menjadi 400, 413, atau 500 dalam bentuk JSON. */
 export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   const type = (err as { type?: string }).type;
   if (type === 'entity.parse.failed') {

@@ -1,5 +1,3 @@
-// Tes unit fungsi perhitungan anggaran (services/anggaran.ts). Fungsinya
-// murni, jadi setiap tes cukup memanggil fungsi dan membandingkan hasilnya.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -36,7 +34,6 @@ describe('persenTerpakai', () => {
 });
 
 describe('statusAnggaran: batas tiap status', () => {
-  // Batas 1.000.000: ambang waspada tepat di 800.000.
   const kasus: [number, string, string][] = [
     [0, 'aman', 'belum ada pengeluaran'],
     [799_999, 'aman', 'satu rupiah sebelum 80%'],
@@ -66,7 +63,7 @@ describe('fungsi hitung menolak masukan yang tidak masuk akal', () => {
   const fungsi = { sisaAnggaran, persenTerpakai, statusAnggaran };
   for (const [nama, fn] of Object.entries(fungsi)) {
     test(`${nama}: batas 0, batas negatif, pecahan, NaN, dan terpakai negatif -> RangeError`, () => {
-      assert.throws(() => fn(0, 100), RangeError); // juga mencegah pembagian dengan nol
+      assert.throws(() => fn(0, 100), RangeError);
       assert.throws(() => fn(-1_000, 100), RangeError);
       assert.throws(() => fn(1_000.5, 100), RangeError);
       assert.throws(() => fn(Number.NaN, 100), RangeError);
@@ -126,16 +123,14 @@ describe('ringkasBulanan', () => {
   test('ringkasan lengkap: per kategori, total, jumlah transaksi, rata-rata harian', () => {
     assert.deepEqual(ringkasBulanan('2026-12', anggaran, pengeluaran), {
       bulan: '2026-12',
-      // Urutan mengikuti daftar KATEGORI, bukan urutan masukan.
       kategori: [
         { kategori: 'makan', batas: 1_000_000, terpakai: 800_000, sisa: 200_000, persen: 80, status: 'waspada' },
         { kategori: 'pendidikan', batas: null, terpakai: 100_000, sisa: null, persen: null, status: 'tanpa-anggaran' },
         { kategori: 'hiburan', batas: 200_000, terpakai: 250_000, sisa: -50_000, persen: 125, status: 'lewat' },
       ],
-      // Total terpakai mencakup pendidikan yang tidak punya anggaran.
       total: { batas: 1_200_000, terpakai: 1_150_000, sisa: 50_000, persen: 95.83, status: 'waspada' },
       jumlahTransaksi: 4,
-      rataRataHarian: 37_097, // 1.150.000 / 31 = 37.096,77
+      rataRataHarian: 37_097,
     });
   });
 

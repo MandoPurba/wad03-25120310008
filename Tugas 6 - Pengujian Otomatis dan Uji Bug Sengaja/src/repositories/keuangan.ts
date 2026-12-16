@@ -1,14 +1,10 @@
-// Semua kueri anggaran dan pengeluaran ada di sini. Rute tidak menulis SQL
-// sendiri, dan perhitungan tidak pernah dilakukan di SQL: angka dihitung oleh
-// fungsi murni di services/anggaran.ts supaya bisa diuji unit.
-//
-// Setiap kueri disaring dengan user_id. Baris milik orang lain diperlakukan
-// sama seperti baris yang tidak ada.
 import type { DatabaseSync } from 'node:sqlite';
 import type { AnggaranRow, PengeluaranRow } from '../types.ts';
 import type { AnggaranInput, PengeluaranInput } from '../validators/keuangan.ts';
 
+/** Kumpulan kueri anggaran dan pengeluaran, selalu disaring per pengguna. */
 export function keuanganRepo(db: DatabaseSync) {
+  /** Satu pengeluaran milik pengguna, atau undefined. */
   const cariPengeluaran = (userId: number, id: number | bigint) =>
     db.prepare('SELECT * FROM pengeluaran WHERE id = ? AND user_id = ?').get(id, userId) as
       | PengeluaranRow
@@ -17,7 +13,7 @@ export function keuanganRepo(db: DatabaseSync) {
   return {
     cariPengeluaran,
 
-    /** Pengeluaran milik pengguna, urut tanggal; `bulan` (YYYY-MM) opsional. */
+    /** Pengeluaran milik pengguna urut tanggal, bisa disaring per bulan. */
     daftarPengeluaran(userId: number, bulan?: string): PengeluaranRow[] {
       return (
         bulan
@@ -30,6 +26,7 @@ export function keuanganRepo(db: DatabaseSync) {
       ) as unknown as PengeluaranRow[];
     },
 
+    /** Menyimpan pengeluaran baru dan mengembalikan barisnya. */
     tambahPengeluaran(userId: number, v: PengeluaranInput): PengeluaranRow {
       const { lastInsertRowid } = db
         .prepare('INSERT INTO pengeluaran (user_id, kategori, jumlah, tanggal, catatan) VALUES (?, ?, ?, ?, ?)')
@@ -37,11 +34,12 @@ export function keuanganRepo(db: DatabaseSync) {
       return cariPengeluaran(userId, lastInsertRowid)!;
     },
 
-    /** true bila ada baris yang terhapus. */
+    /** Menghapus pengeluaran milik pengguna; true bila ada yang terhapus. */
     hapusPengeluaran(userId: number, id: number): boolean {
       return db.prepare('DELETE FROM pengeluaran WHERE id = ? AND user_id = ?').run(id, userId).changes > 0;
     },
 
+    /** Anggaran milik pengguna, bisa disaring per bulan. */
     daftarAnggaran(userId: number, bulan?: string): AnggaranRow[] {
       return (
         bulan
@@ -50,7 +48,7 @@ export function keuanganRepo(db: DatabaseSync) {
       ) as unknown as AnggaranRow[];
     },
 
-    /** Membuat atau mengganti batas (kategori, bulan). `dibuat` false berarti diganti. */
+    /** Membuat atau mengganti batas anggaran (kategori, bulan). */
     simpanAnggaran(userId: number, v: AnggaranInput): { row: AnggaranRow; dibuat: boolean } {
       const find = () =>
         db

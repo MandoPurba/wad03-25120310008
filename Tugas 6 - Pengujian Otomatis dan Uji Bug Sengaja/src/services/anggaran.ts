@@ -1,19 +1,11 @@
-// Perhitungan anggaran. Semua fungsi di sini MURNI: tidak membaca basis data,
-// tidak membaca jam, tidak punya efek samping. Masukan yang sama selalu
-// menghasilkan keluaran yang sama, jadi bisa diuji unit tanpa server.
-//
-// Uang selalu rupiah dalam bilangan bulat. Perbandingan ambang dihitung
-// dengan perkalian bilangan bulat (terpakai * 100 >= batas * 80), bukan
-// dengan persen yang sudah dibulatkan, supaya status tidak bergantung pada
-// pembulatan tampilan: 79,996% ditampilkan 80 tetapi statusnya tetap "aman".
 import { KATEGORI, type Kategori } from '../types.ts';
 
-/** Mulai persen ini status berubah dari "aman" menjadi "waspada". */
 export const AMBANG_WASPADA = 80;
 
 export type StatusAnggaran = 'aman' | 'waspada' | 'lewat';
 export type StatusKategori = StatusAnggaran | 'tanpa-anggaran';
 
+/** Melempar RangeError bila nilai uang bukan bilangan bulat yang sah. */
 function pastikanUang(nama: string, nilai: number, { bolehNol }: { bolehNol: boolean }): void {
   if (!Number.isSafeInteger(nilai) || nilai < 0 || (!bolehNol && nilai === 0)) {
     throw new RangeError(
@@ -22,26 +14,21 @@ function pastikanUang(nama: string, nilai: number, { bolehNol }: { bolehNol: boo
   }
 }
 
-/** Sisa anggaran. Negatif berarti pengeluaran sudah melewati batas sebesar itu. */
+/** Sisa anggaran; negatif berarti sudah lewat batas. */
 export function sisaAnggaran(batas: number, terpakai: number): number {
   pastikanUang('batas', batas, { bolehNol: false });
   pastikanUang('terpakai', terpakai, { bolehNol: true });
   return batas - terpakai;
 }
 
-/** Persen anggaran yang terpakai, dibulatkan ke 2 desimal. Bisa lebih dari 100. */
+/** Persen anggaran yang terpakai, dibulatkan 2 desimal. */
 export function persenTerpakai(batas: number, terpakai: number): number {
   pastikanUang('batas', batas, { bolehNol: false });
   pastikanUang('terpakai', terpakai, { bolehNol: true });
   return Math.round((terpakai * 10_000) / batas) / 100;
 }
 
-/**
- * Status anggaran:
- *   aman     terpakai < 80% batas
- *   waspada  80% <= terpakai <= 100% (tepat habis masih waspada, belum lewat)
- *   lewat    terpakai > batas
- */
+/** Status anggaran: aman (<80%), waspada (80–100%), atau lewat (>100%). */
 export function statusAnggaran(batas: number, terpakai: number): StatusAnggaran {
   pastikanUang('batas', batas, { bolehNol: false });
   pastikanUang('terpakai', terpakai, { bolehNol: true });
@@ -50,16 +37,14 @@ export function statusAnggaran(batas: number, terpakai: number): StatusAnggaran 
   return 'aman';
 }
 
-/** Jumlah hari dalam bulan YYYY-MM, memperhitungkan tahun kabisat. */
+/** Jumlah hari dalam bulan YYYY-MM, termasuk tahun kabisat. */
 export function jumlahHari(bulan: string): number {
   const cocok = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(bulan);
   if (!cocok) throw new RangeError(`Bulan harus berformat YYYY-MM, diterima "${bulan}".`);
-  // Hari ke-0 bulan berikutnya = hari terakhir bulan ini. Bulan di Date.UTC
-  // dimulai dari 0, jadi angka bulan apa adanya sudah menunjuk bulan berikutnya.
   return new Date(Date.UTC(Number(cocok[1]), Number(cocok[2]), 0)).getUTCDate();
 }
 
-/** Total pengeluaran per kategori. Kategori tanpa pengeluaran tidak muncul. */
+/** Total pengeluaran per kategori. */
 export function totalPerKategori(
   pengeluaran: readonly { kategori: Kategori; jumlah: number }[],
 ): Map<Kategori, number> {
@@ -85,10 +70,10 @@ export interface RingkasanBulanan {
   kategori: BarisRingkasan[];
   total: Omit<BarisRingkasan, 'kategori'>;
   jumlahTransaksi: number;
-  /** Total terpakai dibagi jumlah hari dalam bulan, dibulatkan ke rupiah. */
   rataRataHarian: number;
 }
 
+/** Satu baris ringkasan; tanpa batas berarti status tanpa-anggaran. */
 function baris(batas: number | null, terpakai: number): Omit<BarisRingkasan, 'kategori'> {
   if (batas === null) {
     return { batas: null, terpakai, sisa: null, persen: null, status: 'tanpa-anggaran' };
@@ -102,13 +87,7 @@ function baris(batas: number | null, terpakai: number): Omit<BarisRingkasan, 'ka
   };
 }
 
-/**
- * Ringkasan satu bulan dari daftar anggaran dan pengeluaran.
- *
- * Data dari bulan lain diabaikan walaupun ikut dikirim, jadi fungsi ini tidak
- * bergantung pada pemanggilnya untuk menyaring. Total terpakai mencakup
- * kategori tanpa anggaran, karena uangnya tetap keluar.
- */
+/** Ringkasan satu bulan: per kategori, total, jumlah transaksi, rata-rata harian. */
 export function ringkasBulanan(
   bulan: string,
   anggaran: readonly { kategori: Kategori; bulan: string; batas: number }[],

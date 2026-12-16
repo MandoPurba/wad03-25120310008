@@ -1,12 +1,9 @@
-// Otorisasi: Anda sudah dikenal (authenticate), tetapi berhakkah?
-// Gagal -> 403. Selalu dipasang SETELAH authenticate, jadi 401 berarti
-// "belum dikenal" dan 403 berarti "dikenal, tetapi tidak berhak".
 import type { RequestHandler } from 'express';
 import type { Role } from '../types.ts';
 
 const FORBIDDEN = { error: 'Anda tidak memiliki akses ke sumber ini.' };
 
-/** Hanya peran yang disebut yang boleh lewat. Dipasang setelah authenticate. */
+/** Middleware 403: hanya peran yang disebut yang boleh lewat. */
 export function authorize(...roles: Role[]): RequestHandler {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {
@@ -17,15 +14,7 @@ export function authorize(...roles: Role[]): RequestHandler {
   };
 }
 
-/**
- * Hanya pemilik data (`:param` sama dengan id pengguna yang masuk) atau admin
- * yang boleh lewat. Dipasang setelah authenticate.
- *
- * Keputusannya diambil dari id di URL saja, SEBELUM basis data dibaca. Jadi
- * pengguna biasa mendapat 403 yang sama untuk id milik orang lain maupun id
- * yang tidak ada, dan tidak bisa memakai endpoint ini untuk menebak id mana
- * yang terdaftar.
- */
+/** Middleware 403: hanya pemilik id di URL atau admin yang boleh lewat. */
 export function authorizeSelfOrAdmin(param = 'id'): RequestHandler {
   return (req, res, next) => {
     const user = req.user;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ensureAdmin } from '../../src/services/admin.ts';
 import { startApp } from '../helpers.ts';
 
-/** Admin, budi (2 pengeluaran), dan cici (1 pengeluaran). */
+/** Aplikasi dengan admin, budi (2 pengeluaran), dan cici (1 pengeluaran). */
 async function setup(t: TestContext) {
   const api = await startApp(t, (db) => ensureAdmin(db, 'admin', 'sandi-admin-123'));
   await api.register('budi', 'rahasia-budi');
@@ -27,6 +27,7 @@ async function setup(t: TestContext) {
   return { ...api, admin, budi, cici };
 }
 
+/** Daftar catatan dari daftar pengeluaran. */
 const catatan = (body: { catatan: string }[]) => body.map((p) => p.catatan);
 
 test('/api/users/me tanpa token: 401', async (t) => {
@@ -72,7 +73,6 @@ test('/api/users/:id: pengguna lain 403, termasuk id yang tidak ada', async (t) 
   assert.equal(other.status, 403);
   assert.equal(missing.status, 403);
   assert.equal(garbage.status, 403);
-  // Jawaban identik: 403 tidak membocorkan apakah id itu terdaftar.
   assert.deepEqual(other.body, missing.body);
 });
 

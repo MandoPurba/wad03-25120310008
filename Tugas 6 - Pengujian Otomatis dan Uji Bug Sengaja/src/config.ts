@@ -1,5 +1,3 @@
-// Semua konfigurasi dibaca dan diperiksa di satu tempat, dari variabel
-// lingkungan (.env). Rahasia tidak pernah punya nilai cadangan di kode.
 import { adminPasswordProblem } from './services/admin.ts';
 import { jwtSecretProblem } from './services/token.ts';
 import { validateCredentials } from './validators/credentials.ts';
@@ -8,13 +6,13 @@ export interface Config {
   port: number;
   dbPath: string;
   jwtSecret: string;
-  /** null bila ADMIN_USERNAME/ADMIN_PASSWORD tidak diisi: tidak ada admin yang dibuat. */
   admin: { username: string; password: string } | null;
 }
 
-/** Konfigurasi yang tidak layak: server harus berhenti dengan pesan ini. */
+/** Galat konfigurasi yang membuat server berhenti menyala. */
 export class ConfigError extends Error {}
 
+/** Membaca dan memeriksa konfigurasi dari variabel lingkungan. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const secretProblem = jwtSecretProblem(env.JWT_SECRET);
   if (secretProblem) {

@@ -1,21 +1,15 @@
-// Autentikasi: siapa Anda? Gagal -> 401 + WWW-Authenticate: Bearer.
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import type { TokenService } from '../services/token.ts';
 import type { UserRow } from '../types.ts';
 
+/** Mengambil token dari header Authorization: Bearer. */
 function bearerToken(req: Request): string | null {
   const match = /^Bearer\s+(\S+)$/i.exec(req.get('authorization') ?? '');
   return match?.[1] ?? null;
 }
 
-/**
- * Mewajibkan header `Authorization: Bearer <JWT>`.
- * Token harus (1) bertanda tangan sah dengan HS256, belum kedaluwarsa, dan
- * iss/aud-nya cocok, lalu (2) jti-nya masih tercatat untuk pengguna yang sama
- * (belum keluar / belum dicabut). Pengguna dan perannya dibaca dari basis
- * data, bukan dari isi token. Mengisi `req.user` dan `req.tokenId`.
- */
+/** Middleware 401: memastikan token sah lalu mengisi req.user. */
 export function authenticate(db: DatabaseSync, tokens: TokenService): RequestHandler {
   const findSession = db.prepare(
     `SELECT users.* FROM sessions

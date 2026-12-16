@@ -6,7 +6,7 @@ import { ensureAdmin } from '../../src/services/admin.ts';
 import { TOKEN_TTL_SECONDS, createTokenService } from '../../src/services/token.ts';
 import { client, listen, randomSecret, runServer } from '../helpers.ts';
 
-/** Aplikasi dengan kunci yang diketahui uji, supaya uji bisa memalsukan token. */
+/** Aplikasi dengan admin dan budi; budi sudah masuk. */
 async function setup(t: TestContext) {
   const secret = randomSecret();
   const db = openDatabase(':memory:');
@@ -19,6 +19,7 @@ async function setup(t: TestContext) {
   return { db, secret, ...api, token: login.body.token as string, userId: login.body.user.id as number };
 }
 
+/** Memanggil /api/auth/me dengan token tertentu. */
 const me = (api: Awaited<ReturnType<typeof setup>>, token: string) =>
   api.call('GET', '/api/auth/me', { token });
 
@@ -33,7 +34,6 @@ test('masuk menghasilkan JWT HS256 dengan sub, jti, iss, aud, dan exp 1 jam', as
   assert.equal(claims.aud, 'tugas6-api');
   assert.match(String(claims.jti), /^[0-9a-f-]{36}$/);
   assert.equal(claims.exp! - claims.iat!, TOKEN_TTL_SECONDS);
-  // Isi JWT hanya di-encode base64, bukan dienkripsi: tidak boleh ada rahasia.
   assert.equal(JSON.stringify(claims).includes('$2'), false);
   assert.equal((await me(api, api.token)).status, 200);
 });

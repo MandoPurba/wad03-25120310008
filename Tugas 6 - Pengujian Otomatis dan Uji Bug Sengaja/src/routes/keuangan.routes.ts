@@ -1,8 +1,3 @@
-// Rute anggaran, pengeluaran, dan ringkasan. Semuanya dipasang setelah
-// authenticate, jadi req.user selalu ada. Rute hanya merangkai tiga lapis:
-//   validators/keuangan.ts  -> memeriksa masukan
-//   repositories/keuangan.ts -> membaca/menulis basis data
-//   services/anggaran.ts     -> menghitung (fungsi murni)
 import { Router, type Request, type Response } from 'express';
 import type { KeuanganRepo } from '../repositories/keuangan.ts';
 import { ringkasBulanan } from '../services/anggaran.ts';
@@ -17,10 +12,7 @@ import {
 
 const TIDAK_DITEMUKAN = { error: 'Pengeluaran tidak ditemukan.' };
 
-/**
- * Membaca ?bulan=. Mengembalikan undefined bila tidak dikirim, null bila
- * dikirim tetapi salah (sudah dijawab 400), atau bulan yang valid.
- */
+/** Membaca ?bulan=; menjawab 400 dan mengembalikan null bila salah. */
 export function bacaBulan(req: Request, res: Response, { wajib }: { wajib: boolean }) {
   const bulan = req.query.bulan;
   if (bulan === undefined && !wajib) return undefined;
@@ -31,11 +23,12 @@ export function bacaBulan(req: Request, res: Response, { wajib }: { wajib: boole
   return bulan;
 }
 
-/** Ringkasan bulanan seorang pengguna: data dari repo, angka dari fungsi murni. */
+/** Ringkasan bulanan pengguna dari data repo dan fungsi hitung murni. */
 export function buatRingkasan(repo: KeuanganRepo, userId: number, bulan: string) {
   return ringkasBulanan(bulan, repo.daftarAnggaran(userId, bulan), repo.daftarPengeluaran(userId, bulan));
 }
 
+/** Rute CRUD pengeluaran milik pengguna yang masuk. */
 export function pengeluaranRouter(repo: KeuanganRepo): Router {
   const router = Router();
 
@@ -70,6 +63,7 @@ export function pengeluaranRouter(repo: KeuanganRepo): Router {
   return router;
 }
 
+/** Rute daftar dan simpan anggaran milik pengguna yang masuk. */
 export function anggaranRouter(repo: KeuanganRepo): Router {
   const router = Router();
 
@@ -79,8 +73,6 @@ export function anggaranRouter(repo: KeuanganRepo): Router {
     res.json(repo.daftarAnggaran(req.user!.id, bulan).map(anggaranToJson));
   });
 
-  // PUT karena idempoten: (kategori, bulan) yang sama mengganti batasnya.
-  // 201 bila baru dibuat, 200 bila mengganti batas yang sudah ada.
   router.put('/', (req, res) => {
     const { value, errors } = validateAnggaran(req.body);
     if (Object.keys(errors).length) {
@@ -93,6 +85,7 @@ export function anggaranRouter(repo: KeuanganRepo): Router {
   return router;
 }
 
+/** Rute ringkasan bulanan milik pengguna yang masuk. */
 export function ringkasanRouter(repo: KeuanganRepo): Router {
   const router = Router();
   router.get('/', (req, res) => {

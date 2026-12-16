@@ -13,29 +13,23 @@ const SQLITE_CONSTRAINT_UNIQUE = 2067;
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const ONE_HOUR = 60 * 60 * 1000;
 
+/** Rute daftar, masuk, keluar, dan profil sesi. */
 export function authRouter(db: DatabaseSync, tokens: TokenService): Router {
   const router = Router();
   const auth = authenticate(db, tokens);
 
+  /** Mencari pengguna berdasarkan nama. */
   const findByUsername = (username: string) =>
     db.prepare('SELECT * FROM users WHERE username = ?').get(username) as UserRow | undefined;
+  /** Mencari pengguna berdasarkan id. */
   const findById = (id: number | bigint) =>
     db.prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow | undefined;
 
-  // Sandi salah dihitung per (IP, nama pengguna): 5 kali per 15 menit.
-  // Kuncinya menyertakan IP supaya orang dari alamat lain tidak bisa sengaja
-  // mengunci akun korban. Batas per IP saja (50 kali) menahan penyerang yang
-  // mencoba satu sandi umum ke banyak akun (password spraying).
   const failedPerAccount = createLimiter({ limit: 5, windowMs: FIFTEEN_MINUTES });
   const failedPerIp = createLimiter({ limit: 50, windowMs: FIFTEEN_MINUTES });
 
-  // Jawaban 409 "Nama pengguna sudah dipakai" tidak bisa dihilangkan (nama
-  // harus unik, dan pengguna perlu tahu kenapa gagal), jadi /register bisa
-  // dipakai untuk mengecek nama mana yang terdaftar. Yang bisa dilakukan:
-  // membatasi jumlahnya supaya tidak bisa dilakukan massal.
   const registerPerIp = createLimiter({ limit: 10, windowMs: ONE_HOUR });
 
-  // Daftar. Peran selalu 'pengguna'; isian `role` dari klien diabaikan.
   router.post('/register', async (req, res) => {
     const ip = req.ip ?? '';
     const wait = registerPerIp.retryAfter(ip);
@@ -56,7 +50,6 @@ export function authRouter(db: DatabaseSync, tokens: TokenService): Router {
         .prepare("INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'pengguna')")
         .run(value.username, passwordHash));
     } catch (err) {
-      // Dua pendaftaran bersamaan dengan nama yang sama lolos pemeriksaan di atas.
       if ((err as { errcode?: number }).errcode === SQLITE_CONSTRAINT_UNIQUE) {
         return res.status(409).json({ error: 'Nama pengguna sudah dipakai.' });
       }
@@ -65,14 +58,11 @@ export function authRouter(db: DatabaseSync, tokens: TokenService): Router {
     res.status(201).json(userToJson(findById(lastInsertRowid)!));
   });
 
-  // Masuk. Pesan galat sama untuk nama salah maupun sandi salah.
   router.post('/login', async (req, res) => {
     const { username, password } = (req.body ?? {}) as Record<string, unknown>;
     if (typeof username !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ error: 'username dan password wajib diisi.' });
     }
-    // Diperiksa sebelum bcrypt, dan berlaku sama untuk akun yang ada maupun
-    // tidak ada, jadi 429 tidak membocorkan apakah sebuah akun terdaftar.
     const ip = req.ip ?? '';
     const accountKey = `${ip}|${username.toLowerCase()}`;
     const wait = Math.max(failedPerAccount.retryAfter(accountKey), failedPerIp.retryAfter(ip));
@@ -91,8 +81,6 @@ export function authRouter(db: DatabaseSync, tokens: TokenService): Router {
     res.json({ token, tokenType: 'Bearer', expiresAt, user: userToJson(user) });
   });
 
-  // Keluar: jti token yang dipakai dihapus, jadi JWT itu langsung ditolak
-  // walaupun tanda tangannya masih sah dan belum kedaluwarsa.
   router.post('/logout', auth, (req, res) => {
     revokeSession(db, req.tokenId!);
     res.status(204).end();

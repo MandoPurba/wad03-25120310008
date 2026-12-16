@@ -3,11 +3,7 @@ import type { FieldErrors } from '../types.ts';
 
 const USERNAME_RE = /^[A-Za-z0-9_.-]{3,30}$/;
 
-/**
- * Memeriksa nama pengguna dan kata sandi untuk pendaftaran.
- * Batas 72 byte adalah batas bcrypt: byte setelahnya diabaikan diam-diam,
- * jadi lebih jujur ditolak daripada dipotong.
- */
+/** Memeriksa nama pengguna dan sandi untuk daftar dan masuk. */
 export function validateCredentials(body: unknown): {
   value: { username: string; password: string };
   errors: FieldErrors;

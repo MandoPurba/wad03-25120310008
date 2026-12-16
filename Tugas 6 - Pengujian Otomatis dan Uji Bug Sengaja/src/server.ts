@@ -1,5 +1,3 @@
-// Titik masuk: baca konfigurasi, buka basis data, pastikan admin ada, lalu
-// nyalakan server. Konfigurasi yang tidak layak menghentikan server (exit 1).
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { openDatabase } from './db/database.ts';

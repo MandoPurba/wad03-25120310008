@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ensureAdmin } from '../../src/services/admin.ts';
 import { startApp } from '../helpers.ts';
 
-/** Admin, budi (2 kegiatan, 1 selesai), dan cici (1 kegiatan). */
+/** Admin, budi (2 pengeluaran), dan cici (1 pengeluaran). */
 async function setup(t: TestContext) {
   const api = await startApp(t, (db) => ensureAdmin(db, 'admin', 'sandi-admin-123'));
   await api.register('budi', 'rahasia-budi');
@@ -16,15 +16,18 @@ async function setup(t: TestContext) {
   const budi = await session('budi', 'rahasia-budi');
   const cici = await session('cici', 'rahasia-cici');
 
-  const add = (token: string, body: object) => api.call('POST', '/api/todos', { token, body });
-  const first = await add(budi.token, { title: 'Tugas Budi 1' });
-  await add(budi.token, { title: 'Tugas Budi 2' });
-  await api.call('PATCH', `/api/todos/${first.body.id}`, { token: budi.token, body: { done: true } });
-  await add(cici.token, { title: 'Tugas Cici' });
+  const add = (token: string, catatan: string, jumlah: number) =>
+    api.call('POST', '/api/pengeluaran', {
+      token,
+      body: { kategori: 'makan', jumlah, tanggal: '2026-12-01', catatan },
+    });
+  await add(budi.token, 'Budi 1', 10_000);
+  await add(budi.token, 'Budi 2', 20_000);
+  await add(cici.token, 'Cici', 30_000);
   return { ...api, admin, budi, cici };
 }
 
-const titles = (body: { todos: { title: string }[] }) => body.todos.map((t) => t.title);
+const catatan = (body: { catatan: string }[]) => body.map((p) => p.catatan);
 
 test('/api/users/me tanpa token: 401', async (t) => {
   const api = await setup(t);
@@ -33,22 +36,23 @@ test('/api/users/me tanpa token: 401', async (t) => {
   assert.equal(res.headers.get('www-authenticate'), 'Bearer');
 });
 
-test('/api/users/me menampilkan data masing-masing pengguna saja', async (t) => {
+test('/api/users/me dan /api/pengeluaran menampilkan data masing-masing pengguna saja', async (t) => {
   const api = await setup(t);
 
   const budi = await api.call('GET', '/api/users/me', { token: api.budi.token });
   assert.equal(budi.status, 200);
   assert.equal(budi.body.user.username, 'budi');
-  assert.deepEqual(titles(budi.body), ['Tugas Budi 1', 'Tugas Budi 2']);
-  assert.deepEqual(budi.body.summary, { total: 2, done: 1, active: 1 });
+  const budiList = await api.call('GET', '/api/pengeluaran', { token: api.budi.token });
+  assert.deepEqual(catatan(budiList.body), ['Budi 1', 'Budi 2']);
 
   const cici = await api.call('GET', '/api/users/me', { token: api.cici.token });
   assert.equal(cici.body.user.username, 'cici');
-  assert.deepEqual(titles(cici.body), ['Tugas Cici']);
-  assert.deepEqual(cici.body.summary, { total: 1, done: 0, active: 1 });
+  const ciciList = await api.call('GET', '/api/pengeluaran', { token: api.cici.token });
+  assert.deepEqual(catatan(ciciList.body), ['Cici']);
 
-  for (const body of [budi.body, cici.body]) {
+  for (const body of [budi.body, cici.body, budiList.body, ciciList.body]) {
     assert.equal(JSON.stringify(body).includes('password'), false);
+    assert.equal(JSON.stringify(body).includes('user_id'), false);
   }
 });
 
@@ -76,7 +80,7 @@ test('/api/users/:id: admin boleh melihat siapa pun, id tidak ada 404', async (t
   const api = await setup(t);
   const cici = await api.call('GET', `/api/users/${api.cici.id}`, { token: api.admin.token });
   assert.equal(cici.status, 200);
-  assert.deepEqual(titles(cici.body), ['Tugas Cici']);
+  assert.equal(cici.body.user.username, 'cici');
   assert.equal((await api.call('GET', '/api/users/9999', { token: api.admin.token })).status, 404);
 });
 

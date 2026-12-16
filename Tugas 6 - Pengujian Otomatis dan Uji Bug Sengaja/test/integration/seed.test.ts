@@ -8,9 +8,9 @@ import { ensureAdmin } from '../../src/services/admin.ts';
 import { SEED_USERS, seed } from '../../src/db/seed.ts';
 import { startApp } from '../helpers.ts';
 
-test('seeder membuat 2 akun pengguna beserta kegiatannya, dan sandinya bisa dipakai masuk', async (t) => {
+test('seeder membuat 2 akun pengguna beserta anggaran dan pengeluarannya, dan sandinya bisa dipakai masuk', async (t) => {
   const api = await startApp(t);
-  const results = await seed(api.db);
+  const results = await seed(api.db, undefined, '2026-12');
   assert.deepEqual(
     results.map((r) => [r.username, r.status]),
     [
@@ -23,11 +23,14 @@ test('seeder membuat 2 akun pengguna beserta kegiatannya, dan sandinya bisa dipa
     const login = await api.login(r.username, r.password!);
     assert.equal(login.status, 200);
     assert.equal(login.body.user.role, 'pengguna');
-    const me = await api.call('GET', '/api/users/me', { token: login.body.token });
+    const list = await api.call('GET', '/api/pengeluaran?bulan=2026-12', { token: login.body.token });
     assert.deepEqual(
-      me.body.todos.map((todo: { title: string }) => todo.title),
-      SEED_USERS[i]!.todos.map((todo) => todo.title),
+      list.body.map((p: { catatan: string }) => p.catatan),
+      // API mengurutkan menurut tanggal.
+      SEED_USERS[i]!.pengeluaran.toSorted((a, b) => a.hari - b.hari).map((p) => p.catatan),
     );
+    const anggaran = await api.call('GET', '/api/anggaran?bulan=2026-12', { token: login.body.token });
+    assert.equal(anggaran.body.length, SEED_USERS[i]!.anggaran.length);
   }
   // Sandi acak, berbeda per akun, dan tersimpan sebagai hash bcrypt.
   assert.notEqual(results[0]!.password, results[1]!.password);
@@ -42,8 +45,8 @@ test('seeder bisa dijalankan ulang tanpa menggandakan atau mengubah akun', async
   assert.deepEqual(again.map((r) => r.status), ['sudah ada, dilewati', 'sudah ada, dilewati']);
   assert.equal(again.some((r) => r.password), false);
 
-  const count = api.db.prepare('SELECT COUNT(*) AS n FROM todos').get() as { n: number };
-  assert.equal(count.n, SEED_USERS.reduce((n, u) => n + u.todos.length, 0));
+  const count = api.db.prepare('SELECT COUNT(*) AS n FROM pengeluaran').get() as { n: number };
+  assert.equal(count.n, SEED_USERS.reduce((n, u) => n + u.pengeluaran.length, 0));
   assert.equal((await api.login('budi', budi!.password!)).status, 200);
   assert.equal((await api.login('budi', 'sandi-lain-sekali')).status, 401);
 });

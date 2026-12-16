@@ -35,7 +35,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
   return {
     port: Number(env.PORT) || 3000,
-    dbPath: env.DB_PATH || 'data/kegiatan.db',
+    dbPath: env.DB_PATH || 'data/anggaran.db',
     jwtSecret: env.JWT_SECRET!,
     admin,
   };

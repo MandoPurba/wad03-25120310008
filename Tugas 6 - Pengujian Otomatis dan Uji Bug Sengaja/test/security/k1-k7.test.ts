@@ -56,34 +56,40 @@ describe('K3 — server menolak sandi admin contoh dari .env.example', () => {
   });
 });
 
-describe('K4 — /api/todos wajib masuk dan hanya milik sendiri', () => {
+describe('K4 — data keuangan wajib masuk dan hanya milik sendiri', () => {
   test('tanpa token: 401 untuk semua operasi', async (t) => {
     const app = await startApp(t);
-    assert.equal((await app.call('GET', '/api/todos')).status, 401);
-    assert.equal((await app.call('POST', '/api/todos', { body: { title: 'anonim' } })).status, 401);
-    assert.equal((await app.call('PATCH', '/api/todos/1', { body: { done: true } })).status, 401);
-    assert.equal((await app.call('DELETE', '/api/todos/1')).status, 401);
+    const body = { kategori: 'makan', jumlah: 1000, tanggal: '2026-12-01' };
+    assert.equal((await app.call('GET', '/api/pengeluaran')).status, 401);
+    assert.equal((await app.call('POST', '/api/pengeluaran', { body })).status, 401);
+    assert.equal((await app.call('DELETE', '/api/pengeluaran/1')).status, 401);
+    assert.equal((await app.call('PUT', '/api/anggaran', { body: { kategori: 'makan', bulan: '2026-12', batas: 1 } })).status, 401);
+    assert.equal((await app.call('GET', '/api/ringkasan?bulan=2026-12')).status, 401);
   });
 
-  test('pengguna lain tidak bisa melihat, mengubah, atau menghapus', async (t) => {
+  test('pengguna lain tidak bisa melihat atau menghapus', async (t) => {
     const app = await startApp(t);
     await app.register('budi', 'rahasia-budi');
     await app.register('cici', 'rahasia-cici');
     const budi = (await app.login('budi', 'rahasia-budi')).body.token;
     const cici = (await app.login('cici', 'rahasia-cici')).body.token;
 
-    const created = await app.call('POST', '/api/todos', { token: budi, body: { title: 'Milik Budi' } });
+    const created = await app.call('POST', '/api/pengeluaran', {
+      token: budi,
+      body: { kategori: 'makan', jumlah: 25_000, tanggal: '2026-12-01', catatan: 'Milik Budi' },
+    });
     assert.equal(created.status, 201);
     const id = created.body.id;
 
-    assert.deepEqual((await app.call('GET', '/api/todos', { token: cici })).body, []);
-    assert.equal((await app.call('GET', `/api/todos/${id}`, { token: cici })).status, 404);
-    assert.equal((await app.call('PATCH', `/api/todos/${id}`, { token: cici, body: { done: true } })).status, 404);
-    assert.equal((await app.call('DELETE', `/api/todos/${id}`, { token: cici })).status, 404);
+    assert.deepEqual((await app.call('GET', '/api/pengeluaran', { token: cici })).body, []);
+    assert.equal((await app.call('GET', `/api/pengeluaran/${id}`, { token: cici })).status, 404);
+    assert.equal((await app.call('DELETE', `/api/pengeluaran/${id}`, { token: cici })).status, 404);
+    const ringkasanCici = await app.call('GET', '/api/ringkasan?bulan=2026-12', { token: cici });
+    assert.equal(ringkasanCici.body.total.terpakai, 0);
 
-    const mine = await app.call('GET', `/api/todos/${id}`, { token: budi });
+    const mine = await app.call('GET', `/api/pengeluaran/${id}`, { token: budi });
     assert.equal(mine.status, 200);
-    assert.equal(mine.body.done, false);
+    assert.equal(mine.body.catatan, 'Milik Budi');
   });
 });
 

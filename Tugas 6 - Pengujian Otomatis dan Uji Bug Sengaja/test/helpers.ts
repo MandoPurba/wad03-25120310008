@@ -45,9 +45,14 @@ export function client(base: string) {
 /** Kunci JWT acak untuk uji; tidak ada kunci yang tertulis di kode. */
 export const randomSecret = () => randomBytes(32).toString('base64url');
 
-/** Menyalakan aplikasi pada port acak. */
+/**
+ * Menyalakan aplikasi pada port acak di 127.0.0.1. Alamatnya harus sama
+ * dengan yang dipanggil klien: dengan listen(0) saja server mendengarkan di
+ * semua alamat, dan port yang sama bisa sedang dipegang aplikasi lain khusus
+ * di 127.0.0.1, sehingga permintaan uji nyasar ke aplikasi itu (uji flaky).
+ */
 export async function listen(db: DatabaseSync, jwtSecret = randomSecret()) {
-  const server = createApp(db, { jwtSecret }).listen(0);
+  const server = createApp(db, { jwtSecret }).listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server.once('listening', () => resolve()));
   const { port } = server.address() as AddressInfo;
   return {
@@ -69,7 +74,7 @@ export async function startApp(t: TestContext, setup?: (db: DatabaseSync) => unk
   if (setup) await setup(db);
   const app = await listen(db);
   t.after(app.close);
-  return { db, ...client(app.base) };
+  return { db, base: app.base, ...client(app.base) };
 }
 
 /** Meminta port kosong ke OS. PORT=0 tidak bisa dipakai karena server membacanya sebagai 3000. */

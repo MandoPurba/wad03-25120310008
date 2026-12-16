@@ -3,8 +3,9 @@
 // menghasilkan keluaran yang sama, jadi bisa diuji unit tanpa server.
 //
 // Uang selalu rupiah dalam bilangan bulat. Perbandingan ambang dihitung
-// dengan perkalian bilangan bulat, bukan pembagian desimal, supaya 80% tepat
-// tidak meleset menjadi 79,999...% karena galat pembulatan.
+// dengan perkalian bilangan bulat (terpakai * 100 >= batas * 80), bukan
+// dengan persen yang sudah dibulatkan, supaya status tidak bergantung pada
+// pembulatan tampilan: 79,996% ditampilkan 80 tetapi statusnya tetap "aman".
 import { KATEGORI, type Kategori } from '../types.ts';
 
 /** Mulai persen ini status berubah dari "aman" menjadi "waspada". */

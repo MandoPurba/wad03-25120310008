@@ -622,7 +622,7 @@ ketahuan.
 |---|---|
 | **Alat** | Claude Code (Claude Opus 5.5) |
 | **Prompt** | Tidak ada prompt terpisah. |
-| **Hasil AI** | Dua kesalahan pada bukti, keduanya ketahuan sebelum dipakai. |
+| **Hasil AI** | Satu gangguan dari lingkungan (Mac tertidur) dan satu kesalahan kata dari AI. Keduanya ketahuan sebelum hasilnya dipakai sebagai bukti. |
 | **Verifikasi** | Keluaran setiap jalan tes diperiksa (jumlah tes, gagal, dibatalkan, durasi) sebelum dijadikan bukti. |
 | **Perubahan** | Lihat di bawah tabel. |
 

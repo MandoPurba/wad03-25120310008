@@ -17,10 +17,13 @@ Riwayat pengerjaan:
    langsung menulis SQL, sehingga hampir tidak ada fungsi yang bisa dites unit.
    Domain baru dipisah menjadi lapisan perhitungan murni, validasi murni, dan
    repositori SQL.
-3. **Langkah 1:** 95 tes baru (`2275400`, ditambah tes galat umum di commit
-   berikutnya).
+3. **Langkah 1:** 93 tes baru (`2275400`), ditambah 2 tes galat umum (404
+   dan 413) setelah laporan cakupan menunjukkan jalur itu belum dites
+   (`97007c9`).
 4. Komentar panjang diganti komentar satu baris per fungsi (`ca3cda7`).
-5. **Langkah 2:** skrip bug sengaja dan bukti keluarannya (`151d2c9`).
+5. **Langkah 2:** skrip bug sengaja dan bukti keluarannya (`151d2c9`,
+   dijalankan ulang di `97007c9`).
+6. README, jurnal AI, gambar, dan PDF (`c71203c` dan sesudahnya).
 
 ## Menjalankan
 

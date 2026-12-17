@@ -1,0 +1,8 @@
+Sebelum bug: menjalankan tes lama dan tes lengkap...
+bug1: Operator ambang waspada >= diganti >
+  tes lama 0 gagal, tes lengkap 3 gagal
+bug2: Pengecekan peran di authorize() dihapus
+  tes lama 3 gagal, tes lengkap 4 gagal
+bug3: POST /api/pengeluaran menjawab 200, bukan 201
+  tes lama 1 gagal, tes lengkap 2 gagal
+Selesai. Ringkasan: bukti/hasil/ringkasan-bug.md

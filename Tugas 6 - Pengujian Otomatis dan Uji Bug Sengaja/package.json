@@ -10,6 +10,7 @@
     "start": "node --env-file-if-exists=.env src/server.ts",
     "dev": "node --env-file-if-exists=.env --watch src/server.ts",
     "test": "node --test \"test/**/*.test.ts\"",
+    "test:cakupan": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" \"test/**/*.test.ts\"",
     "typecheck": "tsc",
     "seed": "node --env-file-if-exists=.env src/db/seed.ts",
     "bukti:bug": "node bukti/skrip/uji-bug.ts"

@@ -249,3 +249,19 @@ describe('GET /api/admin/users/:id/ringkasan', () => {
     assert.equal((await panggil(`/api/admin/users/${api.cici.id}/ringkasan?bulan=2026-13`)).status, 400);
   });
 });
+
+describe('galat umum', () => {
+  test('endpoint yang tidak ada: 404 dalam bentuk JSON', async (t) => {
+    const api = await setup(t);
+    const res = await api.call('GET', '/api/pengeluaran-salah', { token: api.budi.token });
+    assert.equal(res.status, 404);
+    assert.deepEqual(res.body, { error: 'Endpoint tidak ditemukan.' });
+  });
+
+  test('body lebih dari 10 kb: 413, bukan 500', async (t) => {
+    const api = await setup(t);
+    const res = await api.keluar(api.budi.token, makan(1_000, '2026-12-16', 'x'.repeat(11 * 1024)));
+    assert.equal(res.status, 413);
+    assert.deepEqual(res.body, { error: 'Body terlalu besar.' });
+  });
+});

@@ -1,0 +1,238 @@
+
+> tugas6-api-kegiatan@1.0.0 test:cakupan
+> node --test --experimental-test-coverage --test-coverage-include="src/**" "test/**/*.test.ts"
+
+✔ daftar membuat akun berperan pengguna dan menyimpan sandi sebagai hash bcrypt (610.483084ms)
+✔ daftar menolak nama yang sudah dipakai dan data tidak valid (3.860083ms)
+✔ masuk dengan sandi salah atau akun tidak ada ditolak dengan pesan yang sama (594.488083ms)
+✔ masuk, /me, keluar, lalu token lama tidak berlaku (284.881333ms)
+✔ endpoint admin: 401 tanpa token, 403 untuk pengguna, 200 untuk admin (583.604666ms)
+✔ token kedaluwarsa ditolak (296.968209ms)
+✔ masuk menghasilkan JWT HS256 dengan sub, jti, iss, aud, dan exp 1 jam (965.857708ms)
+✔ token "alg": "none" ditolak (882.062458ms)
+✔ token yang ditandatangani dengan kunci lain ditolak (843.563333ms)
+✔ isi token diubah (role: admin) -> tanda tangan tidak cocok -> 401 (800.003625ms)
+✔ JWT kedaluwarsa ditolak walaupun tanda tangannya sah (805.535584ms)
+✔ JWT sah tetapi jti tidak tercatat (tidak lewat /login) ditolak (791.463709ms)
+✔ keluar mencabut JWT walaupun belum kedaluwarsa (723.682834ms)
+✔ peran dibaca dari basis data, bukan dari klaim role di token (730.824041ms)
+✔ server menolak menyala tanpa JWT_SECRET, dengan kunci pendek, atau nilai contoh (1234.228375ms)
+▶ POST /api/pengeluaran
+  ✔ 201 + Location, dan isinya bisa dibaca kembali lewat Location (1791.898208ms)
+  ✔ 400 untuk jumlah berupa string, dengan detail kolom "jumlah", dan tidak ada yang tersimpan (1669.366166ms)
+  ✔ 400 untuk jumlah 0, dengan detail kolom "jumlah", dan tidak ada yang tersimpan (1578.017333ms)
+  ✔ 400 untuk jumlah pecahan, dengan detail kolom "jumlah", dan tidak ada yang tersimpan (1448.220666ms)
+  ✔ 400 untuk jumlah di atas 1 miliar, dengan detail kolom "jumlah", dan tidak ada yang tersimpan (1520.759459ms)
+  ✔ 400 untuk tanggal 30 Februari, dengan detail kolom "tanggal", dan tidak ada yang tersimpan (1390.57675ms)
+  ✔ 400 untuk kategori tidak dikenal, dengan detail kolom "kategori", dan tidak ada yang tersimpan (1365.04775ms)
+  ✔ 400 untuk body berupa array, dengan detail kolom "body", dan tidak ada yang tersimpan (1369.111166ms)
+  ✔ JSON rusak: 400 dari penangan galat, bukan 500 (1368.444083ms)
+✔ POST /api/pengeluaran (13502.290625ms)
+▶ GET dan DELETE /api/pengeluaran
+  ✔ ?bulan= menyaring per bulan, hasil urut tanggal; bulan salah 400 (1382.458042ms)
+  ✔ id tidak sah atau tidak ada: 404 untuk GET dan DELETE (1366.760459ms)
+  ✔ DELETE: 204 tanpa isi, lalu 404 bila diulang (1366.657667ms)
+✔ GET dan DELETE /api/pengeluaran (4116.032958ms)
+▶ PUT /api/anggaran
+  ✔ 201 saat dibuat, 200 saat batas yang sama diganti, tanpa baris ganda (1377.023625ms)
+  ✔ kategori sama di bulan berbeda adalah anggaran terpisah (201 lagi) (1363.188708ms)
+  ✔ batas 0 dan bulan 13: 400 dengan detail per kolom (1364.055959ms)
+✔ PUT /api/anggaran (4104.399334ms)
+▶ GET /api/ringkasan
+  ✔ menghitung dari data di basis data: tepat 80% -> waspada (1365.204084ms)
+  ✔ ringkasan ikut berubah setelah pengeluaran dihapus: lewat -> waspada -> aman (1396.149417ms)
+  ✔ bulan tanpa data: 200 dengan total nol, bukan 404 atau NaN (1366.062875ms)
+  ✔ ?bulan wajib dan harus YYYY-MM: tanpa, kosong, atau salah -> 400 (1366.904292ms)
+  ✔ hanya menghitung data milik sendiri (1639.674208ms)
+✔ GET /api/ringkasan (7134.248459ms)
+▶ GET /api/admin/users/:id/ringkasan
+  ✔ admin boleh melihat ringkasan pengguna lain (1391.824084ms)
+  ✔ pengguna biasa 403, termasuk untuk datanya sendiri; tanpa token 401 (1368.240459ms)
+  ✔ admin: id tidak ada 404, bulan salah 400 (1367.027875ms)
+✔ GET /api/admin/users/:id/ringkasan (4127.247375ms)
+▶ galat umum
+  ✔ endpoint yang tidak ada: 404 dalam bentuk JSON (1363.428292ms)
+  ✔ body lebih dari 10 kb: 413, bukan 500 (1365.301584ms)
+✔ galat umum (2728.880708ms)
+✔ seeder membuat 2 akun pengguna beserta anggaran dan pengeluarannya, dan sandinya bisa dipakai masuk (1218.064084ms)
+✔ seeder bisa dijalankan ulang tanpa menggandakan atau mengubah akun (1121.083291ms)
+✔ seeder tidak menyentuh akun yang sudah ada, termasuk perannya (835.267875ms)
+✔ SEED_PASSWORD yang terlalu pendek ditolak (1.205417ms)
+✔ npm run seed: menolak NODE_ENV=production, dan tidak ada sandi di kode (1596.836667ms)
+✔ /api/users/me tanpa token: 401 (1787.95525ms)
+✔ /api/users/me dan /api/pengeluaran menampilkan data masing-masing pengguna saja (1662.318041ms)
+✔ /api/users/:id: pemilik sendiri 200, sama dengan /me (1563.943584ms)
+✔ /api/users/:id: pengguna lain 403, termasuk id yang tidak ada (1449.660167ms)
+✔ /api/users/:id: admin boleh melihat siapa pun, id tidak ada 404 (1541.337083ms)
+✔ peran pengguna tidak bisa membuka endpoint admin: 403 (1402.716542ms)
+▶ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin
+  ✔ ensureAdmin menolak nama yang sudah dipakai akun biasa (635.2525ms)
+✔ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin (636.283625ms)
+▶ K2 — ADMIN_PASSWORD yang diganti harus berlaku
+  ✔ sandi lama tidak berlaku lagi dan sesi lama dicabut (1754.227667ms)
+✔ K2 — ADMIN_PASSWORD yang diganti harus berlaku (1754.469167ms)
+▶ K3 — server menolak sandi admin contoh dari .env.example
+  ✔ ADMIN_PASSWORD contoh membuat server berhenti (410.948375ms)
+  ✔ sandi admin yang wajar tetap diterima (673.651625ms)
+✔ K3 — server menolak sandi admin contoh dari .env.example (1084.856458ms)
+▶ K4 — data keuangan wajib masuk dan hanya milik sendiri
+  ✔ tanpa token: 401 untuk semua operasi (6.286208ms)
+  ✔ pengguna lain tidak bisa melihat atau menghapus (1084.30325ms)
+✔ K4 — data keuangan wajib masuk dan hanya milik sendiri (1090.7695ms)
+▶ K5 — percobaan masuk dibatasi
+  ✔ setelah 5 sandi salah: 429 + Retry-After, sandi benar pun ditahan (1466.454292ms)
+  ✔ akun lain dari alamat yang sama tidak ikut terkunci (2014.763625ms)
+✔ K5 — percobaan masuk dibatasi (3481.336041ms)
+▶ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal
+  ✔ lebih dari 10 percobaan daftar per jam dari satu alamat: 429 (6.9435ms)
+✔ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal (7.022375ms)
+▶ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk
+  ✔ sandi benar + tambahan di belakangnya ditolak (702.979417ms)
+✔ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk (703.065458ms)
+▶ sisaAnggaran
+  ✔ batas dikurangi terpakai (0.943125ms)
+  ✔ tepat habis = 0, lewat batas = negatif sebesar kelebihannya (0.091541ms)
+✔ sisaAnggaran (2.01475ms)
+▶ persenTerpakai
+  ✔ dibulatkan ke 2 desimal (0.077542ms)
+  ✔ 0% saat belum ada pengeluaran, boleh lebih dari 100% (0.043042ms)
+✔ persenTerpakai (0.175833ms)
+▶ statusAnggaran: batas tiap status
+  ✔ 0 dari 1.000.000 -> aman (belum ada pengeluaran) (0.241458ms)
+  ✔ 799.999 dari 1.000.000 -> aman (satu rupiah sebelum 80%) (0.107958ms)
+  ✔ 800.000 dari 1.000.000 -> waspada (tepat 80%) (0.094041ms)
+  ✔ 999.999 dari 1.000.000 -> waspada (satu rupiah sebelum habis) (0.088292ms)
+  ✔ 1.000.000 dari 1.000.000 -> waspada (tepat 100% masih waspada, belum lewat) (0.078625ms)
+  ✔ 1.000.001 dari 1.000.000 -> lewat (satu rupiah melewati batas) (0.062166ms)
+  ✔ status tidak ikut pembulatan tampilan: 79,996% tampil 80 tetapi tetap aman (0.10725ms)
+  ✔ batas kecil yang 80%-nya bukan bilangan bulat (batas 3, ambang 2,4) (0.086291ms)
+✔ statusAnggaran: batas tiap status (1.176375ms)
+▶ fungsi hitung menolak masukan yang tidak masuk akal
+  ✔ sisaAnggaran: batas 0, batas negatif, pecahan, NaN, dan terpakai negatif -> RangeError (0.990708ms)
+  ✔ persenTerpakai: batas 0, batas negatif, pecahan, NaN, dan terpakai negatif -> RangeError (0.048209ms)
+  ✔ statusAnggaran: batas 0, batas negatif, pecahan, NaN, dan terpakai negatif -> RangeError (0.029875ms)
+✔ fungsi hitung menolak masukan yang tidak masuk akal (1.157958ms)
+▶ jumlahHari
+  ✔ bulan 31, 30, dan 28 hari (1.032ms)
+  ✔ aturan kabisat: 2028 kabisat, 2100 tidak, 2000 kabisat (0.065917ms)
+  ✔ format bulan yang salah -> RangeError (0.118541ms)
+✔ jumlahHari (1.344208ms)
+▶ totalPerKategori
+  ✔ menjumlahkan per kategori (0.895709ms)
+  ✔ daftar kosong -> tidak ada kategori (0.087625ms)
+  ✔ jumlah 0 atau negatif -> RangeError (1.005042ms)
+✔ totalPerKategori (2.202041ms)
+▶ ringkasBulanan
+  ✔ ringkasan lengkap: per kategori, total, jumlah transaksi, rata-rata harian (0.550334ms)
+  ✔ data bulan lain diabaikan walaupun ikut dikirim (0.210667ms)
+  ✔ anggaran tanpa pengeluaran tetap muncul dengan terpakai 0 (0.146583ms)
+  ✔ bulan kosong: tanpa kategori, total tanpa-anggaran, rata-rata 0 (bukan NaN) (0.104042ms)
+  ✔ rata-rata harian dibagi jumlah hari bulan itu, termasuk Februari kabisat (0.121166ms)
+  ✔ bulan tidak valid -> RangeError (0.214458ms)
+✔ ringkasBulanan (1.58725ms)
+✔ pembatas: tertahan setelah batas, lepas lagi setelah jendela berakhir (0.46475ms)
+✔ pembatas: kunci berbeda dihitung terpisah, reset menghapus hitungan (0.110292ms)
+▶ isTanggalValid
+  ✔ menerima 2026-12-16 (tanggal biasa) (1.149292ms)
+  ✔ menerima 2026-01-31 (hari terakhir Januari) (0.0715ms)
+  ✔ menerima 2028-02-29 (29 Februari di tahun kabisat) (0.0685ms)
+  ✔ menerima 2000-02-29 (tahun abad yang habis dibagi 400 tetap kabisat) (0.04175ms)
+  ✔ menolak "2026-02-29" (29 Februari bukan tahun kabisat) (0.040084ms)
+  ✔ menolak "2026-02-30" (Date.parse menerima ini sebagai 2 Maret) (0.027708ms)
+  ✔ menolak "1900-02-29" (tahun abad yang tidak habis dibagi 400 bukan kabisat) (0.031084ms)
+  ✔ menolak "2026-04-31" (April hanya 30 hari) (0.024625ms)
+  ✔ menolak "2026-13-01" (bulan 13) (0.026958ms)
+  ✔ menolak "2026-00-10" (bulan 00) (0.146833ms)
+  ✔ menolak "2026-12-00" (hari 00) (0.083458ms)
+  ✔ menolak "2026-1-5" (tanpa nol di depan) (0.045417ms)
+  ✔ menolak "16-12-2026" (urutan DD-MM-YYYY) (0.041167ms)
+  ✔ menolak "2026-12-16T00:00:00Z" (ada jamnya) (0.037625ms)
+  ✔ menolak "" (string kosong) (0.036875ms)
+  ✔ menolak 20261216 (angka, bukan string) (0.047625ms)
+  ✔ menolak null (null) (0.0365ms)
+  ✔ menolak undefined (tidak dikirim) (0.033708ms)
+✔ isTanggalValid (3.063417ms)
+▶ isBulanValid
+  ✔ menerima bulan 01 dan 12 (0.117125ms)
+  ✔ menolak bulan di luar 01–12, format lain, dan bukan string (0.051125ms)
+✔ isBulanValid (0.235583ms)
+▶ isUangValid
+  ✔ menerima batas bawah 1 dan batas atas UANG_MAKS (0.055792ms)
+  ✔ menolak 0, negatif, dan satu rupiah di atas UANG_MAKS (0.024792ms)
+  ✔ menolak pecahan, string angka, NaN, Infinity, boolean, dan null (0.038625ms)
+✔ isUangValid (0.164791ms)
+▶ validatePengeluaran
+  ✔ masukan sah: tanpa galat, catatan dirapikan (0.399958ms)
+  ✔ catatan boleh tidak dikirim dan menjadi string kosong (0.039584ms)
+  ✔ body bukan objek (null, array, string, undefined): hanya galat body (0.052166ms)
+  ✔ objek kosong: kategori, jumlah, dan tanggal dilaporkan sekaligus (0.031542ms)
+  ✔ kategori peka huruf besar dan harus dari daftar (0.054459ms)
+  ✔ jumlah berupa string angka ditolak, bukan diubah diam-diam (0.033ms)
+  ✔ catatan tepat 200 karakter diterima, 201 ditolak (0.047667ms)
+  ✔ catatan bukan string ditolak (0.022291ms)
+  ✔ kolom tambahan yang tidak dikenal diabaikan, tidak ikut ke value (0.028167ms)
+✔ validatePengeluaran (0.803584ms)
+▶ validateAnggaran
+  ✔ masukan sah: tanpa galat dan nilai apa adanya (0.235375ms)
+  ✔ batas 0 dan negatif ditolak (0.103834ms)
+  ✔ bulan berupa tanggal lengkap ditolak (0.088125ms)
+  ✔ objek kosong: ketiga kolom dilaporkan; array: hanya galat body (0.076917ms)
+✔ validateAnggaran (0.679625ms)
+▶ parseId
+  ✔ menerima bilangan bulat positif (0.071167ms)
+  ✔ menolak 0, negatif, pecahan, notasi ilmiah, spasi, teks, dan di luar batas aman (0.040375ms)
+✔ parseId (0.149959ms)
+▶ validateCredentials
+  ✔ nama pengguna 3 dan 30 karakter diterima; 2 dan 31 ditolak (0.11725ms)
+  ✔ nama pengguna dengan spasi atau karakter lain ditolak (0.024708ms)
+  ✔ sandi 8 karakter diterima, 7 ditolak (0.024333ms)
+  ✔ batas sandi dihitung dalam byte UTF-8, bukan karakter (0.025708ms)
+  ✔ body bukan objek dan tipe yang salah ditolak (0.028583ms)
+✔ validateCredentials (0.280042ms)
+ℹ tests 133
+ℹ suites 27
+ℹ pass 133
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36348.671709
+ℹ start of coverage report
+ℹ ---------------------------------------------------------------------
+ℹ file                 | line % | branch % | funcs % | uncovered lines
+ℹ ---------------------------------------------------------------------
+ℹ src                  |        |          |         | 
+ℹ  app.ts              | 100.00 |   100.00 |   50.00 | 
+ℹ  config.ts           |  85.00 |    40.00 |  100.00 | 27-28 31-34
+ℹ  db                  |        |          |         | 
+ℹ   database.ts        | 100.00 |   100.00 |  100.00 | 
+ℹ   seed.ts            |  95.65 |    86.36 |  100.00 | 87-89 110-111
+ℹ  middleware          |        |          |         | 
+ℹ   authenticate.ts    | 100.00 |   100.00 |  100.00 | 
+ℹ   authorize.ts       | 100.00 |   100.00 |  100.00 | 
+ℹ   errorHandler.ts    |  90.48 |    80.00 |  100.00 | 19-20
+ℹ   rateLimit.ts       |  96.15 |    94.44 |   85.71 | 25-26
+ℹ  repositories        |        |          |         | 
+ℹ   keuangan.ts        | 100.00 |    92.86 |  100.00 | 
+ℹ  routes              |        |          |         | 
+ℹ   admin.routes.ts    | 100.00 |   100.00 |  100.00 | 
+ℹ   auth.routes.ts     |  92.55 |    78.57 |  100.00 | 53-57 64-65
+ℹ   keuangan.routes.ts | 100.00 |    97.37 |  100.00 | 
+ℹ   users.routes.ts    | 100.00 |    85.71 |  100.00 | 
+ℹ  server.ts           |  41.38 |    50.00 |    0.00 | 13-29
+ℹ  services            |        |          |         | 
+ℹ   admin.ts           |  91.11 |    85.71 |  100.00 | 14-17
+ℹ   anggaran.ts        | 100.00 |   100.00 |  100.00 | 
+ℹ   password.ts        | 100.00 |   100.00 |  100.00 | 
+ℹ   session.ts         | 100.00 |   100.00 |  100.00 | 
+ℹ   token.ts           | 100.00 |    81.82 |  100.00 | 
+ℹ  types.ts            | 100.00 |   100.00 |  100.00 | 
+ℹ  utils               |        |          |         | 
+ℹ   serializers.ts     | 100.00 |   100.00 |  100.00 | 
+ℹ  validators          |        |          |         | 
+ℹ   credentials.ts     | 100.00 |   100.00 |  100.00 | 
+ℹ   keuangan.ts        | 100.00 |   100.00 |  100.00 | 
+ℹ ---------------------------------------------------------------------
+ℹ all files            |  96.49 |    93.40 |   96.81 | 
+ℹ ---------------------------------------------------------------------
+ℹ end of coverage report

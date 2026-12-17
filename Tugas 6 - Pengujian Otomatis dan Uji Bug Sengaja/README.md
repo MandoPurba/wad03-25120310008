@@ -4,11 +4,16 @@
 **NIM:** 25120310008
 **Kerangka:** Node.js 26 + TypeScript 7 + Express 5.3.0 + SQLite (`node:sqlite`) + `node:test`
 
-API **anggaran & pengeluaran** dengan autentikasi JWT dan dua peran (`admin`,
-`pengguna`), diuji dengan **133 tes otomatis**: tes unit untuk fungsi validasi
-dan perhitungan, serta tes integrasi untuk setiap endpoint. Setelah itu tiga
-bug disisipkan dengan sengaja untuk membuktikan bahwa tes benar-benar
-menangkapnya.
+Pengujian otomatis untuk API dari Tugas 5: **133 tes** dengan `node:test`,
+terdiri dari tes unit untuk fungsi validasi dan perhitungan serta tes integrasi
+untuk setiap endpoint. Setelah itu **tiga bug disisipkan dengan sengaja**
+(mengganti operator, menghapus pengecekan peran, mengubah kode status) untuk
+membuktikan bahwa tes benar-benar menangkapnya.
+
+API yang diuji tetap memakai autentikasi JWT dan dua peran (`admin`,
+`pengguna`) dari Tugas 5. Domain todo-nya diganti menjadi anggaran &
+pengeluaran, supaya ada fungsi perhitungan yang benar-benar bisa dites unit
+(lihat riwayat no. 2).
 
 Riwayat pengerjaan:
 
@@ -48,7 +53,7 @@ dengan `caffeinate -i` supaya Mac tidak tidur di tengah tes (lihat
 
 ```
 src/
-├── services/anggaran.ts      perhitungan MURNI: sisa, persen, status, jumlah hari, ringkasan
+├── services/anggaran.ts      perhitungan MURNI: sisa, persen, status, ringkasan
 ├── validators/keuangan.ts    validasi MURNI: tanggal, bulan, rupiah, kategori, id
 ├── validators/credentials.ts validasi nama pengguna dan sandi
 ├── repositories/keuangan.ts  semua kueri SQL anggaran & pengeluaran

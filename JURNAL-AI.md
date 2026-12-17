@@ -502,3 +502,150 @@ prompt aslinya di pesan commit. Keputusan yang diambil AI tanpa diminta
 (masa berlaku token 1 jam, sandi seeder yang tidak tertulis di kode, dan 403
 yang diputuskan sebelum basis data dibaca) dicatat di Entri 18–20 beserta
 alasannya.
+
+---
+
+# Tugas 6 — Pengujian Otomatis dan Uji Bug Sengaja
+
+API Tugas 5 disalin ke folder baru lalu diuji. Semua prompt di bawah ini
+ditulis apa adanya. Rencana kerja dibahas lebih dulu sebelum dikerjakan
+(prompt pertama saya: "jangan langsung kerjakan").
+
+## Entri 23 — Menyalin API dari Tugas 5
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | "mulai pindahkan dulu api dari tugas 5" |
+| **Hasil AI** | `src/`, `test/`, dan berkas konfigurasi disalin ke `Tugas 6 - Pengujian Otomatis dan Uji Bug Sengaja/`. Bukti, tangkapan layar, PDF, dan README Tugas 5 tidak ikut. Nama `tugas5` diganti `tugas6` (nama paket, issuer/audience JWT), dan skrip `npm run bukti` yang merujuk koleksi Postman Tugas 5 dihapus (`bbb3c99`). |
+| **Verifikasi** | `tsc` 0 galat dan 38/38 tes lulus di folder baru. Folder Tugas 5 tidak berubah. |
+| **Perubahan** | Tidak ada. |
+
+## Entri 24 — Mengganti domain todo menjadi anggaran & pengeluaran
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | "ganti jenis api nya jangan todo. soalnya di sini sangat sulit membuat function unit testnya. dari yang saya baca api ini route langsung ke query db. buatkan api yang ada perhitungannya agar ada function yang benar benar ada unit testnya" |
+| **Hasil AI** | AI menawarkan empat domain (nilai & IPK, kasir, cicilan, anggaran). Saya memilih **anggaran & pengeluaran**. Kode dipisah menjadi tiga lapis: `services/anggaran.ts` (perhitungan murni: sisa, persen, status aman/waspada/lewat, jumlah hari, ringkasan bulanan), `validators/keuangan.ts` (validasi murni), dan `repositories/keuangan.ts` (semua SQL). Rute hanya menyambungkan ketiganya. Auth, peran, dan seeder dari Tugas 5 tetap dipakai (`15ee798`). |
+| **Verifikasi** | 38 tes lama dipindahkan ke domain baru dan lulus. Endpoint dicoba langsung dengan data seeder: makan 83% → waspada, transportasi 38% → aman, hiburan 125% → lewat, pendidikan → tanpa-anggaran, admin bisa membuka ringkasan cici, budi mendapat 403. |
+| **Perubahan** | Lihat di bawah tabel. |
+
+Pengamatan saya bahwa rute todo langsung menulis SQL adalah alasan
+perubahan ini: hampir tidak ada fungsi yang bisa dites tanpa server dan basis
+data. Setelah dipisah, fungsi hitung bisa dipanggil langsung di tes unit.
+
+Temuan saat membuat validator baru: `Date.parse('2026-02-30')` di Node
+**menghasilkan tanggal valid** (2 Maret), bukan `NaN`. Validator tanggal
+Tugas 5 memakai `Date.parse`, jadi selama ini tanggal 30 Februari lolos.
+Validator baru membandingkan ulang tahun, bulan, dan hari setelah tanggal
+dibuat. Saya cek sendiri di terminal sebelum mempercayainya.
+
+Satu tes lama sempat gagal setelah migrasi: tes seeder membandingkan daftar
+pengeluaran dengan urutan data seed, padahal API mengurutkan menurut tanggal.
+Yang salah tesnya, bukan API, jadi urutan yang diharapkan diperbaiki.
+
+## Entri 25 — Langkah 1: menulis tes
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | "commit dulu & Tulis minimal 8 tes untuk API: tes unit untuk fungsi validasi dan tes integrasi untuk endpoint." |
+| **Hasil AI** | 93 tes baru: `test/unit/validasi.test.ts` (43), `test/unit/anggaran.test.ts` (27), dan `test/integration/keuangan.test.ts` (23). Kemudian ditambah 2 tes galat umum (404 dan 413), sehingga totalnya 95 tes baru dan 133 tes keseluruhan (`2275400`). |
+| **Verifikasi** | Semua lulus. Banyak kasus sengaja diambil tepat di batas: 799.999 / 800.000 / 1.000.000 / 1.000.001 dari batas 1.000.000, username 2/3/30/31 karakter, sandi 72/74 byte dengan karakter `é`, 29 Februari 2026/2028/1900/2000. |
+| **Perubahan** | Lihat di bawah tabel. |
+
+Ada empat hal yang perlu dicatat:
+
+1. **Klaim AI yang tidak terbukti.** Komentar di `anggaran.ts` menyebut
+   perbandingan memakai perkalian bilangan bulat "supaya 80% tepat tidak
+   meleset menjadi 79,999...% karena pembulatan". Sebelum menulis tes untuk
+   klaim itu, AI mencari contohnya dan **tidak menemukan satu pun**, termasuk
+   dari 2 juta angka acak. Komentarnya diganti dengan alasan yang benar dan
+   sudah dicek: status tidak boleh dihitung dari persen yang sudah dibulatkan,
+   karena 799.960 dari 1.000.000 (79,996%) ditampilkan `80` tetapi statusnya
+   tetap aman. Kasus ini dijadikan tes.
+2. **Assertion yang salah ditulis AI.** Di tes ringkasan, AI sempat menulis
+   status total `'lewat'` dengan komentar yang ragu-ragu, padahal 900.000 dari
+   1.000.000 = 90% (waspada). Diperbaiki sebelum tes dijalankan.
+3. **Tes flaky warisan Tugas 5.** Satu jalan tes gagal karena server menjawab
+   teks `not found`, padahal API ini selalu menjawab JSON. Setelah diulang,
+   tes gagal 1 dari 5 kali. Penyebabnya: helper menyalakan server dengan
+   `listen(0)` (semua alamat), sedangkan tes memanggil `127.0.0.1`. Aplikasi
+   lain di Mac (VS Code, DataGrip, Figma) mendengarkan di port acak
+   127.0.0.1, sehingga sesekali permintaan tes nyasar ke aplikasi itu. Server
+   tes kini dinyalakan khusus di `127.0.0.1`; setelah itu 10 dari 10 jalan
+   lulus.
+4. **Cakupan.** `npm run test:cakupan` menunjukkan `services/anggaran.ts`,
+   `validators/keuangan.ts`, dan `validators/credentials.ts` tercakup 100%
+   (baris, cabang, fungsi). Laporan itu juga menunjukkan jalur 404 dan 413 di
+   `errorHandler.ts` belum pernah dites, jadi dua tes ditambahkan.
+
+## Entri 26 — Merapikan komentar
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | "commit dulu & lanjut sisipkan 3 bug sengaja & hilangkan semua komentar panjang di code cukup online comentar menberikan ntuk apa funsi ini." |
+| **Hasil AI** | Semua komentar blok, komentar kepala berkas, komentar di ujung baris, dan komentar SQL di skema dihapus dengan skrip, lalu setiap fungsi diberi satu baris `/** ... */` yang menyebut kegunaannya (`ca3cda7`). |
+| **Verifikasi** | Sebelum dijalankan, skrip diperiksa agar tidak memotong string berisi `//` (dua URL `http://`). Setelah dijalankan, `git diff` diperiksa: baris yang berubah (bukan dihapus) hanya kode yang kehilangan komentar di ujungnya. `tsc` 0 galat, semua tes lulus. |
+| **Perubahan** | Tidak ada. |
+
+## Entri 27 — Langkah 2: tiga bug sengaja
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | (prompt yang sama dengan Entri 26) |
+| **Hasil AI** | `npm run bukti:bug` (`bukti/skrip/uji-bug.ts`) menyisipkan setiap bug dengan mengganti teks di kode, menjalankan tes, menyimpan keluarannya ke `bukti/hasil/`, lalu memulihkan berkasnya, juga saat galat atau Ctrl+C. Bug tidak pernah di-commit. Setiap bug diuji dua kali: terhadap 38 tes lama (warisan Tugas 5) dan terhadap tes lengkap (`151d2c9`). |
+| **Verifikasi** | Lihat tabel di bawah. Setelah setiap bug, `git status` menunjukkan `src/` tidak berubah. |
+| **Perubahan** | Lihat di bawah tabel. |
+
+| Bug | Jenis | 38 tes lama | Tes lengkap |
+|---|---|---|---|
+| 1. `>=` → `>` di ambang waspada (`statusAnggaran`) | mengganti operator | **lolos** (38/38 lulus) | tertangkap 3 tes |
+| 2. `roles.includes(...)` dihapus dari `authorize()` | menghapus cek peran | tertangkap 3 tes | tertangkap 4 tes |
+| 3. `POST /api/pengeluaran` menjawab 200, bukan 201 | mengubah kode status | tertangkap 1 tes | tertangkap 2 tes |
+
+Bug 1 lolos dari tes lama karena tidak satu pun tes lama memeriksa nilai
+tepat di 80%. Bug itu tertangkap oleh tes batas yang ditulis di Langkah 1:
+unit "800.000 dari 1.000.000 → waspada", unit `ringkasBulanan` lengkap, dan
+integrasi "tepat 80% → waspada". Ini sesuai instruksi "bila ada bug yang lolos,
+tambahkan tes sampai tertangkap". Yang perlu jujur saya catat: tes-tes itu
+ditulis sebelum bug disisipkan, karena memang dirancang untuk batas. Perbandingan
+dengan 38 tes lama menunjukkan bahwa tanpa tes batas itu, bug 1 tidak akan
+ketahuan.
+
+## Entri 28 — Gangguan selama pengerjaan
+
+| Kolom | Isi |
+|---|---|
+| **Alat** | Claude Code (Claude Opus 5.5) |
+| **Prompt** | Tidak ada prompt terpisah. |
+| **Hasil AI** | Dua kesalahan pada bukti, keduanya ketahuan sebelum dipakai. |
+| **Verifikasi** | Keluaran setiap jalan tes diperiksa (jumlah tes, gagal, dibatalkan, durasi) sebelum dijadikan bukti. |
+| **Perubahan** | Lihat di bawah tabel. |
+
+1. **Mac tertidur di tengah tes.** Saat `npm run bukti:bug` dijalankan ulang,
+   dua jalan tes butuh 250 dan 305 detik (biasanya ~30 detik), dan
+   masing-masing punya satu tes `timed out after 30000ms`. Satu tes yang macet
+   ada di `keuangan.test.ts`, satunya lagi di K3 yang berjalan di proses lain,
+   dan keduanya macet hampir sama lama (~274 detik). Log daya macOS
+   (`pmset -g log`) menunjukkan Mac masuk *Idle Sleep* 220 detik pada 19:51:52
+   dan *Maintenance Sleep* 275 detik pada 19:56:17, karena memakai baterai
+   dengan layar mati. Durasinya cocok persis. Bukti dijalankan ulang dengan
+   `caffeinate -i` agar Mac tidak tidur, dan hasil yang rusak ditimpa.
+2. **Kata yang menyesatkan di ringkasan.** Versi pertama `ringkasan-bug.md`
+   menulis "semua lulus, bug LOLOS" pada bagian *sebelum* bug disisipkan,
+   padahal saat itu tidak ada bug. Fungsi ringkasan diberi penanda apakah ada
+   bug yang sedang disisipkan.
+
+## Pernyataan penggunaan AI (Tugas 6)
+
+Prompt di atas ditulis oleh saya, dan kode, tes, skrip bukti, serta
+dokumentasinya dikerjakan dengan **Claude Code (Claude Opus 5.5, Anthropic)**.
+Setiap commit mencantumkan `Co-Authored-By: Claude Opus 5.5`. Keputusan yang
+saya ambil sendiri: mengganti domain karena rute todo sulit dites unit, memilih
+domain anggaran, menyetujui ketiga bug, dan meminta komentar dirapikan. Klaim
+AI yang ternyata keliru (pembulatan desimal, assertion `'lewat'`, kata "bug
+LOLOS") dicatat di Entri 25 dan 28.

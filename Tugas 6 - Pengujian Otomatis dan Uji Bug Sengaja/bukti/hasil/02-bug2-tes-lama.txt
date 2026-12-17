@@ -1,0 +1,116 @@
+✔ daftar membuat akun berperan pengguna dan menyimpan sandi sebagai hash bcrypt (629.534125ms)
+✔ daftar menolak nama yang sudah dipakai dan data tidak valid (4.001458ms)
+✔ masuk dengan sandi salah atau akun tidak ada ditolak dengan pesan yang sama (527.2195ms)
+✔ masuk, /me, keluar, lalu token lama tidak berlaku (259.40575ms)
+✖ endpoint admin: 401 tanpa token, 403 untuk pengguna, 200 untuk admin (254.399833ms)
+✔ token kedaluwarsa ditolak (255.846708ms)
+✔ masuk menghasilkan JWT HS256 dengan sub, jti, iss, aud, dan exp 1 jam (918.290333ms)
+✔ token "alg": "none" ditolak (769.23775ms)
+✔ token yang ditandatangani dengan kunci lain ditolak (733.545625ms)
+✔ isi token diubah (role: admin) -> tanda tangan tidak cocok -> 401 (720.086ms)
+✔ JWT kedaluwarsa ditolak walaupun tanda tangannya sah (734.083458ms)
+✔ JWT sah tetapi jti tidak tercatat (tidak lewat /login) ditolak (702.999ms)
+✔ keluar mencabut JWT walaupun belum kedaluwarsa (684.030583ms)
+✖ peran dibaca dari basis data, bukan dari klaim role di token (676.342541ms)
+✔ server menolak menyala tanpa JWT_SECRET, dengan kunci pendek, atau nilai contoh (1042.935125ms)
+✔ seeder membuat 2 akun pengguna beserta anggaran dan pengeluarannya, dan sandinya bisa dipakai masuk (1155.160166ms)
+✔ seeder bisa dijalankan ulang tanpa menggandakan atau mengubah akun (1006.133917ms)
+✔ seeder tidak menyentuh akun yang sudah ada, termasuk perannya (726.938625ms)
+✔ SEED_PASSWORD yang terlalu pendek ditolak (1.1645ms)
+✔ npm run seed: menolak NODE_ENV=production, dan tidak ada sandi di kode (1414.905875ms)
+✔ /api/users/me tanpa token: 401 (1690.491583ms)
+✔ /api/users/me dan /api/pengeluaran menampilkan data masing-masing pengguna saja (1461.903292ms)
+✔ /api/users/:id: pemilik sendiri 200, sama dengan /me (1432.203916ms)
+✔ /api/users/:id: pengguna lain 403, termasuk id yang tidak ada (1357.963542ms)
+✔ /api/users/:id: admin boleh melihat siapa pun, id tidak ada 404 (1356.539083ms)
+✖ peran pengguna tidak bisa membuka endpoint admin: 403 (1324.855958ms)
+▶ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin
+  ✔ ensureAdmin menolak nama yang sudah dipakai akun biasa (646.991917ms)
+✔ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin (647.466167ms)
+▶ K2 — ADMIN_PASSWORD yang diganti harus berlaku
+  ✔ sandi lama tidak berlaku lagi dan sesi lama dicabut (1522.981708ms)
+✔ K2 — ADMIN_PASSWORD yang diganti harus berlaku (1523.097042ms)
+▶ K3 — server menolak sandi admin contoh dari .env.example
+  ✔ ADMIN_PASSWORD contoh membuat server berhenti (387.2805ms)
+  ✔ sandi admin yang wajar tetap diterima (608.219834ms)
+✔ K3 — server menolak sandi admin contoh dari .env.example (995.686208ms)
+▶ K4 — data keuangan wajib masuk dan hanya milik sendiri
+  ✔ tanpa token: 401 untuk semua operasi (6.888416ms)
+  ✔ pengguna lain tidak bisa melihat atau menghapus (987.635958ms)
+✔ K4 — data keuangan wajib masuk dan hanya milik sendiri (994.706833ms)
+▶ K5 — percobaan masuk dibatasi
+  ✔ setelah 5 sandi salah: 429 + Retry-After, sandi benar pun ditahan (1371.713833ms)
+  ✔ akun lain dari alamat yang sama tidak ikut terkunci (1804.895541ms)
+✔ K5 — percobaan masuk dibatasi (3176.756125ms)
+▶ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal
+  ✔ lebih dari 10 percobaan daftar per jam dari satu alamat: 429 (6.09125ms)
+✔ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal (6.1575ms)
+▶ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk
+  ✔ sandi benar + tambahan di belakangnya ditolak (666.388875ms)
+✔ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk (666.467334ms)
+✔ pembatas: tertahan setelah batas, lepas lagi setelah jendela berakhir (0.974333ms)
+✔ pembatas: kunci berbeda dihitung terpisah, reset menghapus hitungan (0.207042ms)
+ℹ tests 38
+ℹ suites 7
+ℹ pass 35
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9141.814833
+
+✖ failing tests:
+
+test at test/integration/auth.test.ts:69:1
+✖ endpoint admin: 401 tanpa token, 403 untuk pengguna, 200 untuk admin (254.399833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 403
+  
+      at TestContext.<anonymous> (file:///Users/romando/Development/Kuliah/WAD03/wad03-25120310008/Tugas%206%20-%20Pengujian%20Otomatis%20dan%20Uji%20Bug%20Sengaja/test/integration/auth.test.ts:73:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/integration/jwt.test.ts:101:1
+✖ peran dibaca dari basis data, bukan dari klaim role di token (676.342541ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 403
+  
+      at TestContext.<anonymous> (file:///Users/romando/Development/Kuliah/WAD03/wad03-25120310008/Tugas%206%20-%20Pengujian%20Otomatis%20dan%20Uji%20Bug%20Sengaja/test/integration/jwt.test.ts:104:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/integration/users.test.ts:87:1
+✖ peran pengguna tidak bisa membuka endpoint admin: 403 (1324.855958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 403
+  
+      at TestContext.<anonymous> (file:///Users/romando/Development/Kuliah/WAD03/wad03-25120310008/Tugas%206%20-%20Pengujian%20Otomatis%20dan%20Uji%20Bug%20Sengaja/test/integration/users.test.ts:89:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

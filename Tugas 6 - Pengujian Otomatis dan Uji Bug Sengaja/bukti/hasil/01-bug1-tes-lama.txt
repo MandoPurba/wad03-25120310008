@@ -1,0 +1,60 @@
+✔ daftar membuat akun berperan pengguna dan menyimpan sandi sebagai hash bcrypt (951.918542ms)
+✔ daftar menolak nama yang sudah dipakai dan data tidak valid (14.6625ms)
+✔ masuk dengan sandi salah atau akun tidak ada ditolak dengan pesan yang sama (606.535042ms)
+✔ masuk, /me, keluar, lalu token lama tidak berlaku (723.454084ms)
+✔ endpoint admin: 401 tanpa token, 403 untuk pengguna, 200 untuk admin (566.933833ms)
+✔ token kedaluwarsa ditolak (248.161167ms)
+✔ masuk menghasilkan JWT HS256 dengan sub, jti, iss, aud, dan exp 1 jam (1273.884375ms)
+✔ token "alg": "none" ditolak (1293.919083ms)
+✔ token yang ditandatangani dengan kunci lain ditolak (753.282166ms)
+✔ isi token diubah (role: admin) -> tanda tangan tidak cocok -> 401 (752.0535ms)
+✔ JWT kedaluwarsa ditolak walaupun tanda tangannya sah (1190.698292ms)
+✔ JWT sah tetapi jti tidak tercatat (tidak lewat /login) ditolak (883.318958ms)
+✔ keluar mencabut JWT walaupun belum kedaluwarsa (870.699ms)
+✔ peran dibaca dari basis data, bukan dari klaim role di token (892.910709ms)
+✔ server menolak menyala tanpa JWT_SECRET, dengan kunci pendek, atau nilai contoh (1831.847708ms)
+✔ seeder membuat 2 akun pengguna beserta anggaran dan pengeluarannya, dan sandinya bisa dipakai masuk (1538.984042ms)
+✔ seeder bisa dijalankan ulang tanpa menggandakan atau mengubah akun (1540.998708ms)
+✔ seeder tidak menyentuh akun yang sudah ada, termasuk perannya (709.576583ms)
+✔ SEED_PASSWORD yang terlalu pendek ditolak (1.211459ms)
+✔ npm run seed: menolak NODE_ENV=production, dan tidak ada sandi di kode (2033.614792ms)
+✔ /api/users/me tanpa token: 401 (2516.676666ms)
+✔ /api/users/me dan /api/pengeluaran menampilkan data masing-masing pengguna saja (1484.507208ms)
+✔ /api/users/:id: pemilik sendiri 200, sama dengan /me (2125.896041ms)
+✔ /api/users/:id: pengguna lain 403, termasuk id yang tidak ada (1757.018375ms)
+✔ /api/users/:id: admin boleh melihat siapa pun, id tidak ada 404 (2064.050041ms)
+✔ peran pengguna tidak bisa membuka endpoint admin: 403 (1359.367416ms)
+▶ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin
+  ✔ ensureAdmin menolak nama yang sudah dipakai akun biasa (1015.461167ms)
+✔ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin (1015.92825ms)
+▶ K2 — ADMIN_PASSWORD yang diganti harus berlaku
+  ✔ sandi lama tidak berlaku lagi dan sesi lama dicabut (2089.740125ms)
+✔ K2 — ADMIN_PASSWORD yang diganti harus berlaku (2089.874375ms)
+▶ K3 — server menolak sandi admin contoh dari .env.example
+  ✔ ADMIN_PASSWORD contoh membuat server berhenti (355.856459ms)
+  ✔ sandi admin yang wajar tetap diterima (655.030542ms)
+✔ K3 — server menolak sandi admin contoh dari .env.example (1011.104542ms)
+▶ K4 — data keuangan wajib masuk dan hanya milik sendiri
+  ✔ tanpa token: 401 untuk semua operasi (8.095042ms)
+  ✔ pengguna lain tidak bisa melihat atau menghapus (1507.07325ms)
+✔ K4 — data keuangan wajib masuk dan hanya milik sendiri (1515.394875ms)
+▶ K5 — percobaan masuk dibatasi
+  ✔ setelah 5 sandi salah: 429 + Retry-After, sandi benar pun ditahan (1780.027333ms)
+  ✔ akun lain dari alamat yang sama tidak ikut terkunci (2617.703709ms)
+✔ K5 — percobaan masuk dibatasi (4398.00525ms)
+▶ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal
+  ✔ lebih dari 10 percobaan daftar per jam dari satu alamat: 429 (7.458ms)
+✔ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal (7.563208ms)
+▶ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk
+  ✔ sandi benar + tambahan di belakangnya ditolak (671.719292ms)
+✔ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk (671.810708ms)
+✔ pembatas: tertahan setelah batas, lepas lagi setelah jendela berakhir (1.036416ms)
+✔ pembatas: kunci berbeda dihitung terpisah, reset menghapus hitungan (5.041458ms)
+ℹ tests 38
+ℹ suites 7
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12261.387083

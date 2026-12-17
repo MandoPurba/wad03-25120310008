@@ -1,0 +1,80 @@
+✔ daftar membuat akun berperan pengguna dan menyimpan sandi sebagai hash bcrypt (559.044042ms)
+✔ daftar menolak nama yang sudah dipakai dan data tidak valid (2.760292ms)
+✔ masuk dengan sandi salah atau akun tidak ada ditolak dengan pesan yang sama (507.988583ms)
+✔ masuk, /me, keluar, lalu token lama tidak berlaku (256.259958ms)
+✔ endpoint admin: 401 tanpa token, 403 untuk pengguna, 200 untuk admin (514.337875ms)
+✔ token kedaluwarsa ditolak (253.993333ms)
+✔ masuk menghasilkan JWT HS256 dengan sub, jti, iss, aud, dan exp 1 jam (866.099291ms)
+✔ token "alg": "none" ditolak (761.579875ms)
+✔ token yang ditandatangani dengan kunci lain ditolak (760.372ms)
+✔ isi token diubah (role: admin) -> tanda tangan tidak cocok -> 401 (747.415584ms)
+✔ JWT kedaluwarsa ditolak walaupun tanda tangannya sah (747.628958ms)
+✔ JWT sah tetapi jti tidak tercatat (tidak lewat /login) ditolak (694.969833ms)
+✔ keluar mencabut JWT walaupun belum kedaluwarsa (686.9585ms)
+✔ peran dibaca dari basis data, bukan dari klaim role di token (680.530916ms)
+✔ server menolak menyala tanpa JWT_SECRET, dengan kunci pendek, atau nilai contoh (1092.304125ms)
+✔ seeder membuat 2 akun pengguna beserta anggaran dan pengeluarannya, dan sandinya bisa dipakai masuk (1100.650375ms)
+✔ seeder bisa dijalankan ulang tanpa menggandakan atau mengubah akun (990.464834ms)
+✔ seeder tidak menyentuh akun yang sudah ada, termasuk perannya (747.841541ms)
+✔ SEED_PASSWORD yang terlalu pendek ditolak (1.003375ms)
+✔ npm run seed: menolak NODE_ENV=production, dan tidak ada sandi di kode (1448.5515ms)
+✔ /api/users/me tanpa token: 401 (1617.567ms)
+✔ /api/users/me dan /api/pengeluaran menampilkan data masing-masing pengguna saja (1508.293959ms)
+✔ /api/users/:id: pemilik sendiri 200, sama dengan /me (1434.071041ms)
+✔ /api/users/:id: pengguna lain 403, termasuk id yang tidak ada (1368.118458ms)
+✔ /api/users/:id: admin boleh melihat siapa pun, id tidak ada 404 (1426.882042ms)
+✔ peran pengguna tidak bisa membuka endpoint admin: 403 (1326.24275ms)
+▶ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin
+  ✔ ensureAdmin menolak nama yang sudah dipakai akun biasa (596.565917ms)
+✔ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin (597.243708ms)
+▶ K2 — ADMIN_PASSWORD yang diganti harus berlaku
+  ✔ sandi lama tidak berlaku lagi dan sesi lama dicabut (1519.242583ms)
+✔ K2 — ADMIN_PASSWORD yang diganti harus berlaku (1519.370625ms)
+▶ K3 — server menolak sandi admin contoh dari .env.example
+  ✔ ADMIN_PASSWORD contoh membuat server berhenti (427.091584ms)
+  ✔ sandi admin yang wajar tetap diterima (615.849ms)
+✔ K3 — server menolak sandi admin contoh dari .env.example (1043.1645ms)
+▶ K4 — data keuangan wajib masuk dan hanya milik sendiri
+  ✔ tanpa token: 401 untuk semua operasi (11.790083ms)
+  ✖ pengguna lain tidak bisa melihat atau menghapus (984.850375ms)
+✖ K4 — data keuangan wajib masuk dan hanya milik sendiri (997.048208ms)
+▶ K5 — percobaan masuk dibatasi
+  ✔ setelah 5 sandi salah: 429 + Retry-After, sandi benar pun ditahan (1373.626834ms)
+  ✔ akun lain dari alamat yang sama tidak ikut terkunci (1873.409958ms)
+✔ K5 — percobaan masuk dibatasi (3247.184083ms)
+▶ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal
+  ✔ lebih dari 10 percobaan daftar per jam dari satu alamat: 429 (6.334667ms)
+✔ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal (6.394833ms)
+▶ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk
+  ✔ sandi benar + tambahan di belakangnya ditolak (664.90625ms)
+✔ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk (664.981542ms)
+✔ pembatas: tertahan setelah batas, lepas lagi setelah jendela berakhir (0.523042ms)
+✔ pembatas: kunci berbeda dihitung terpisah, reset menghapus hitungan (0.326125ms)
+ℹ tests 38
+ℹ suites 7
+ℹ pass 37
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9439.924709
+
+✖ failing tests:
+
+test at test/security/k1-k7.test.ts:10:3
+✖ pengguna lain tidak bisa melihat atau menghapus (984.850375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 201
+  
+      at TestContext.<anonymous> (file:///Users/romando/Development/Kuliah/WAD03/wad03-25120310008/Tugas%206%20-%20Pengujian%20Otomatis%20dan%20Uji%20Bug%20Sengaja/test/security/k1-k7.test.ts:79:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

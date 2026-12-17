@@ -1,0 +1,286 @@
+✔ daftar membuat akun berperan pengguna dan menyimpan sandi sebagai hash bcrypt (629.888625ms)
+✔ daftar menolak nama yang sudah dipakai dan data tidak valid (4.028709ms)
+✔ masuk dengan sandi salah atau akun tidak ada ditolak dengan pesan yang sama (642.579042ms)
+✔ masuk, /me, keluar, lalu token lama tidak berlaku (349.108916ms)
+✔ endpoint admin: 401 tanpa token, 403 untuk pengguna, 200 untuk admin (752.1525ms)
+✔ token kedaluwarsa ditolak (486.435292ms)
+✔ masuk menghasilkan JWT HS256 dengan sub, jti, iss, aud, dan exp 1 jam (925.638916ms)
+✔ token "alg": "none" ditolak (983.371417ms)
+✔ token yang ditandatangani dengan kunci lain ditolak (1235.887125ms)
+✔ isi token diubah (role: admin) -> tanda tangan tidak cocok -> 401 (769.986042ms)
+✔ JWT kedaluwarsa ditolak walaupun tanda tangannya sah (1189.957791ms)
+✔ JWT sah tetapi jti tidak tercatat (tidak lewat /login) ditolak (870.093291ms)
+✔ keluar mencabut JWT walaupun belum kedaluwarsa (846.276958ms)
+✔ peran dibaca dari basis data, bukan dari klaim role di token (884.644334ms)
+✔ server menolak menyala tanpa JWT_SECRET, dengan kunci pendek, atau nilai contoh (1312.853791ms)
+▶ POST /api/pengeluaran
+  ✔ 201 + Location, dan isinya bisa dibaca kembali lewat Location (1945.721042ms)
+  ✔ 400 untuk jumlah berupa string, dengan detail kolom "jumlah", dan tidak ada yang tersimpan (2169.133042ms)
+  ✔ 400 untuk jumlah 0, dengan detail kolom "jumlah", dan tidak ada yang tersimpan (1891.68625ms)
+  ✔ 400 untuk jumlah pecahan, dengan detail kolom "jumlah", dan tidak ada yang tersimpan (1761.768708ms)
+  ✔ 400 untuk jumlah di atas 1 miliar, dengan detail kolom "jumlah", dan tidak ada yang tersimpan (1615.791208ms)
+  ✔ 400 untuk tanggal 30 Februari, dengan detail kolom "tanggal", dan tidak ada yang tersimpan (1964.7365ms)
+  ✔ 400 untuk kategori tidak dikenal, dengan detail kolom "kategori", dan tidak ada yang tersimpan (1535.755083ms)
+  ✔ 400 untuk body berupa array, dengan detail kolom "body", dan tidak ada yang tersimpan (1356.932459ms)
+  ✔ JSON rusak: 400 dari penangan galat, bukan 500 (1459.455666ms)
+✔ POST /api/pengeluaran (15702.991334ms)
+▶ GET dan DELETE /api/pengeluaran
+  ✔ ?bulan= menyaring per bulan, hasil urut tanggal; bulan salah 400 (1342.077583ms)
+  ✔ id tidak sah atau tidak ada: 404 untuk GET dan DELETE (1357.153084ms)
+  ✔ DELETE: 204 tanpa isi, lalu 404 bila diulang (1325.085625ms)
+✔ GET dan DELETE /api/pengeluaran (4024.483667ms)
+▶ PUT /api/anggaran
+  ✔ 201 saat dibuat, 200 saat batas yang sama diganti, tanpa baris ganda (1322.198958ms)
+  ✔ kategori sama di bulan berbeda adalah anggaran terpisah (201 lagi) (1424.460083ms)
+  ✔ batas 0 dan bulan 13: 400 dengan detail per kolom (1910.0975ms)
+✔ PUT /api/anggaran (4656.917917ms)
+▶ GET /api/ringkasan
+  ✖ menghitung dari data di basis data: tepat 80% -> waspada (1430.120708ms)
+  ✔ ringkasan ikut berubah setelah pengeluaran dihapus: lewat -> waspada -> aman (1435.2545ms)
+  ✔ bulan tanpa data: 200 dengan total nol, bukan 404 atau NaN (1523.156375ms)
+  ✔ ?bulan wajib dan harus YYYY-MM: tanpa, kosong, atau salah -> 400 (1444.431916ms)
+  ✔ hanya menghitung data milik sendiri (1412.479875ms)
+✖ GET /api/ringkasan (7245.771042ms)
+▶ GET /api/admin/users/:id/ringkasan
+  ✔ admin boleh melihat ringkasan pengguna lain (1487.831417ms)
+  ✔ pengguna biasa 403, termasuk untuk datanya sendiri; tanpa token 401 (1335.817583ms)
+  ✔ admin: id tidak ada 404, bulan salah 400 (1493.143959ms)
+✔ GET /api/admin/users/:id/ringkasan (4316.95775ms)
+✔ seeder membuat 2 akun pengguna beserta anggaran dan pengeluarannya, dan sandinya bisa dipakai masuk (1279.005916ms)
+✔ seeder bisa dijalankan ulang tanpa menggandakan atau mengubah akun (1603.892542ms)
+✔ seeder tidak menyentuh akun yang sudah ada, termasuk perannya (832.419458ms)
+✔ SEED_PASSWORD yang terlalu pendek ditolak (2.563834ms)
+✔ npm run seed: menolak NODE_ENV=production, dan tidak ada sandi di kode (1991.48725ms)
+✔ /api/users/me tanpa token: 401 (1880.709209ms)
+✔ /api/users/me dan /api/pengeluaran menampilkan data masing-masing pengguna saja (2026.658083ms)
+✔ /api/users/:id: pemilik sendiri 200, sama dengan /me (2070.39525ms)
+✔ /api/users/:id: pengguna lain 403, termasuk id yang tidak ada (1767.155458ms)
+✔ /api/users/:id: admin boleh melihat siapa pun, id tidak ada 404 (1630.90875ms)
+✔ peran pengguna tidak bisa membuka endpoint admin: 403 (1979.001916ms)
+▶ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin
+  ✔ ensureAdmin menolak nama yang sudah dipakai akun biasa (612.565708ms)
+✔ K1 — akun yang sudah terdaftar tidak boleh dinaikkan menjadi admin (613.35ms)
+▶ K2 — ADMIN_PASSWORD yang diganti harus berlaku
+  ✔ sandi lama tidak berlaku lagi dan sesi lama dicabut (2177.3025ms)
+✔ K2 — ADMIN_PASSWORD yang diganti harus berlaku (2177.834125ms)
+▶ K3 — server menolak sandi admin contoh dari .env.example
+  ✔ ADMIN_PASSWORD contoh membuat server berhenti (503.091375ms)
+  ✔ sandi admin yang wajar tetap diterima (773.249791ms)
+✔ K3 — server menolak sandi admin contoh dari .env.example (1276.666333ms)
+▶ K4 — data keuangan wajib masuk dan hanya milik sendiri
+  ✔ tanpa token: 401 untuk semua operasi (105.171084ms)
+  ✔ pengguna lain tidak bisa melihat atau menghapus (1331.227167ms)
+✔ K4 — data keuangan wajib masuk dan hanya milik sendiri (1436.737458ms)
+▶ K5 — percobaan masuk dibatasi
+  ✔ setelah 5 sandi salah: 429 + Retry-After, sandi benar pun ditahan (1699.889042ms)
+  ✔ akun lain dari alamat yang sama tidak ikut terkunci (2196.682333ms)
+✔ K5 — percobaan masuk dibatasi (3896.772084ms)
+▶ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal
+  ✔ lebih dari 10 percobaan daftar per jam dari satu alamat: 429 (6.310292ms)
+✔ K6 — pendaftaran dibatasi supaya nama pengguna tidak bisa diurutkan massal (6.3885ms)
+▶ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk
+  ✔ sandi benar + tambahan di belakangnya ditolak (766.65575ms)
+✔ K7 — sandi lebih dari 72 byte tidak boleh dipotong saat masuk (766.744584ms)
+▶ sisaAnggaran
+  ✔ batas dikurangi terpakai (0.828375ms)
+  ✔ tepat habis = 0, lewat batas = negatif sebesar kelebihannya (0.088834ms)
+✔ sisaAnggaran (1.690041ms)
+▶ persenTerpakai
+  ✔ dibulatkan ke 2 desimal (0.099541ms)
+  ✔ 0% saat belum ada pengeluaran, boleh lebih dari 100% (0.045541ms)
+✔ persenTerpakai (0.301042ms)
+▶ statusAnggaran: batas tiap status
+  ✔ 0 dari 1.000.000 -> aman (belum ada pengeluaran) (0.192ms)
+  ✔ 799.999 dari 1.000.000 -> aman (satu rupiah sebelum 80%) (0.114083ms)
+  ✖ 800.000 dari 1.000.000 -> waspada (tepat 80%) (0.594625ms)
+  ✔ 999.999 dari 1.000.000 -> waspada (satu rupiah sebelum habis) (0.1105ms)
+  ✔ 1.000.000 dari 1.000.000 -> waspada (tepat 100% masih waspada, belum lewat) (0.087583ms)
+  ✔ 1.000.001 dari 1.000.000 -> lewat (satu rupiah melewati batas) (0.112833ms)
+  ✔ status tidak ikut pembulatan tampilan: 79,996% tampil 80 tetapi tetap aman (0.094375ms)
+  ✔ batas kecil yang 80%-nya bukan bilangan bulat (batas 3, ambang 2,4) (0.053958ms)
+✖ statusAnggaran: batas tiap status (1.725458ms)
+▶ fungsi hitung menolak masukan yang tidak masuk akal
+  ✔ sisaAnggaran: batas 0, batas negatif, pecahan, NaN, dan terpakai negatif -> RangeError (0.395083ms)
+  ✔ persenTerpakai: batas 0, batas negatif, pecahan, NaN, dan terpakai negatif -> RangeError (0.071209ms)
+  ✔ statusAnggaran: batas 0, batas negatif, pecahan, NaN, dan terpakai negatif -> RangeError (0.051917ms)
+✔ fungsi hitung menolak masukan yang tidak masuk akal (0.627583ms)
+▶ jumlahHari
+  ✔ bulan 31, 30, dan 28 hari (0.908542ms)
+  ✔ aturan kabisat: 2028 kabisat, 2100 tidak, 2000 kabisat (0.043333ms)
+  ✔ format bulan yang salah -> RangeError (0.053334ms)
+✔ jumlahHari (1.070917ms)
+▶ totalPerKategori
+  ✔ menjumlahkan per kategori (1.199417ms)
+  ✔ daftar kosong -> tidak ada kategori (0.073167ms)
+  ✔ jumlah 0 atau negatif -> RangeError (0.095208ms)
+✔ totalPerKategori (1.463792ms)
+▶ ringkasBulanan
+  ✖ ringkasan lengkap: per kategori, total, jumlah transaksi, rata-rata harian (1.330375ms)
+  ✔ data bulan lain diabaikan walaupun ikut dikirim (0.09875ms)
+  ✔ anggaran tanpa pengeluaran tetap muncul dengan terpakai 0 (0.057416ms)
+  ✔ bulan kosong: tanpa kategori, total tanpa-anggaran, rata-rata 0 (bukan NaN) (0.043584ms)
+  ✔ rata-rata harian dibagi jumlah hari bulan itu, termasuk Februari kabisat (0.052959ms)
+  ✔ bulan tidak valid -> RangeError (0.030666ms)
+✖ ringkasBulanan (1.72025ms)
+✔ pembatas: tertahan setelah batas, lepas lagi setelah jendela berakhir (1.759458ms)
+✔ pembatas: kunci berbeda dihitung terpisah, reset menghapus hitungan (0.449875ms)
+▶ isTanggalValid
+  ✔ menerima 2026-12-16 (tanggal biasa) (2.151292ms)
+  ✔ menerima 2026-01-31 (hari terakhir Januari) (0.1755ms)
+  ✔ menerima 2028-02-29 (29 Februari di tahun kabisat) (0.12775ms)
+  ✔ menerima 2000-02-29 (tahun abad yang habis dibagi 400 tetap kabisat) (0.161834ms)
+  ✔ menolak "2026-02-29" (29 Februari bukan tahun kabisat) (0.061083ms)
+  ✔ menolak "2026-02-30" (Date.parse menerima ini sebagai 2 Maret) (0.037709ms)
+  ✔ menolak "1900-02-29" (tahun abad yang tidak habis dibagi 400 bukan kabisat) (0.032125ms)
+  ✔ menolak "2026-04-31" (April hanya 30 hari) (0.033125ms)
+  ✔ menolak "2026-13-01" (bulan 13) (0.048375ms)
+  ✔ menolak "2026-00-10" (bulan 00) (0.324708ms)
+  ✔ menolak "2026-12-00" (hari 00) (0.133209ms)
+  ✔ menolak "2026-1-5" (tanpa nol di depan) (0.086375ms)
+  ✔ menolak "16-12-2026" (urutan DD-MM-YYYY) (0.051459ms)
+  ✔ menolak "2026-12-16T00:00:00Z" (ada jamnya) (0.045792ms)
+  ✔ menolak "" (string kosong) (0.04725ms)
+  ✔ menolak 20261216 (angka, bukan string) (0.034791ms)
+  ✔ menolak null (null) (0.029792ms)
+  ✔ menolak undefined (tidak dikirim) (0.030833ms)
+✔ isTanggalValid (5.845417ms)
+▶ isBulanValid
+  ✔ menerima bulan 01 dan 12 (0.117792ms)
+  ✔ menolak bulan di luar 01–12, format lain, dan bukan string (0.140292ms)
+✔ isBulanValid (0.392625ms)
+▶ isUangValid
+  ✔ menerima batas bawah 1 dan batas atas UANG_MAKS (0.108958ms)
+  ✔ menolak 0, negatif, dan satu rupiah di atas UANG_MAKS (0.057625ms)
+  ✔ menolak pecahan, string angka, NaN, Infinity, boolean, dan null (0.081208ms)
+✔ isUangValid (0.352459ms)
+▶ validatePengeluaran
+  ✔ masukan sah: tanpa galat, catatan dirapikan (0.74125ms)
+  ✔ catatan boleh tidak dikirim dan menjadi string kosong (0.082875ms)
+  ✔ body bukan objek (null, array, string, undefined): hanya galat body (0.1115ms)
+  ✔ objek kosong: kategori, jumlah, dan tanggal dilaporkan sekaligus (0.085416ms)
+  ✔ kategori peka huruf besar dan harus dari daftar (0.107875ms)
+  ✔ jumlah berupa string angka ditolak, bukan diubah diam-diam (0.09425ms)
+  ✔ catatan tepat 200 karakter diterima, 201 ditolak (0.099792ms)
+  ✔ catatan bukan string ditolak (0.068333ms)
+  ✔ kolom tambahan yang tidak dikenal diabaikan, tidak ikut ke value (0.072125ms)
+✔ validatePengeluaran (1.689625ms)
+▶ validateAnggaran
+  ✔ masukan sah: tanpa galat dan nilai apa adanya (0.154667ms)
+  ✔ batas 0 dan negatif ditolak (0.092625ms)
+  ✔ bulan berupa tanggal lengkap ditolak (0.111959ms)
+  ✔ objek kosong: ketiga kolom dilaporkan; array: hanya galat body (0.09025ms)
+✔ validateAnggaran (0.656833ms)
+▶ parseId
+  ✔ menerima bilangan bulat positif (0.371375ms)
+  ✔ menolak 0, negatif, pecahan, notasi ilmiah, spasi, teks, dan di luar batas aman (0.090375ms)
+✔ parseId (0.55175ms)
+▶ validateCredentials
+  ✔ nama pengguna 3 dan 30 karakter diterima; 2 dan 31 ditolak (0.246166ms)
+  ✔ nama pengguna dengan spasi atau karakter lain ditolak (0.056417ms)
+  ✔ sandi 8 karakter diterima, 7 ditolak (0.0545ms)
+  ✔ batas sandi dihitung dalam byte UTF-8, bukan karakter (0.08575ms)
+  ✔ body bukan objek dan tipe yang salah ditolak (0.090583ms)
+✔ validateCredentials (0.659792ms)
+ℹ tests 131
+ℹ suites 26
+ℹ pass 128
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36581.919292
+
+✖ failing tests:
+
+test at test/integration/keuangan.test.ts:8:3
+✖ menghitung dari data di basis data: tepat 80% -> waspada (1430.120708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+        batas: 1000000,
+        kategori: 'makan',
+        persen: 80,
+        sisa: 200000,
+  +     status: 'aman',
+  -     status: 'waspada',
+        terpakai: 800000
+      },
+      {
+        batas: null,
+        kategori: 'pendidikan',
+  
+      at TestContext.<anonymous> (file:///Users/romando/Development/Kuliah/WAD03/wad03-25120310008/Tugas%206%20-%20Pengujian%20Otomatis%20dan%20Uji%20Bug%20Sengaja/test/integration/keuangan.test.ts:162:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { kategori: 'makan', batas: 1000000, terpakai: 800000, sisa: 200000, persen: 80, status: 'aman' }, { kategori: 'pendidikan', batas: null, terpakai: 100000, sisa: null, persen: null, status: 'tanpa-anggaran' } ],
+    expected: [ { kategori: 'makan', batas: 1000000, terpakai: 800000, sisa: 200000, persen: 80, status: 'waspada' }, { kategori: 'pendidikan', batas: null, terpakai: 100000, sisa: null, persen: null, status: 'tanpa-anggaran' } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/anggaran.test.ts:46:5
+✖ 800.000 dari 1.000.000 -> waspada (tepat 80%) (0.594625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'aman' !== 'waspada'
+  
+      at TestContext.<anonymous> (file:///Users/romando/Development/Kuliah/WAD03/wad03-25120310008/Tugas%206%20-%20Pengujian%20Otomatis%20dan%20Uji%20Bug%20Sengaja/test/unit/anggaran.test.ts:47:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'aman',
+    expected: 'waspada',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/unit/anggaran.test.ts:123:3
+✖ ringkasan lengkap: per kategori, total, jumlah transaksi, rata-rata harian (1.330375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bulan: '2026-12',
+      jumlahTransaksi: 4,
+      kategori: [
+        {
+  ...
+          sisa: 200000,
+  +       status: 'aman',
+  -       status: 'waspada',
+          terpakai: 800000
+        },
+        {
+          batas: null,
+          kategori: 'pendidikan',
+  
+      at TestContext.<anonymous> (file:///Users/romando/Development/Kuliah/WAD03/wad03-25120310008/Tugas%206%20-%20Pengujian%20Otomatis%20dan%20Uji%20Bug%20Sengaja/test/unit/anggaran.test.ts:124:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at node:internal/test_runner/test:1903:71
+      at node:internal/per_context/primordials:505:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:479:3)
+      at node:internal/per_context/primordials:505:9
+      at Array.map (<anonymous>) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { bulan: '2026-12', kategori: [ [Object], [Object], [Object] ], total: { batas: 1200000, terpakai: 1150000, sisa: 50000, persen: 95.83, status: 'waspada' }, jumlahTransaksi: 4, rataRataHarian: 37097 },
+    expected: { bulan: '2026-12', kategori: [ [Object], [Object], [Object] ], total: { batas: 1200000, terpakai: 1150000, sisa: 50000, persen: 95.83, status: 'waspada' }, jumlahTransaksi: 4, rataRataHarian: 37097 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
